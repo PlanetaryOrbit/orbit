@@ -28,4 +28,4 @@ USER node
 
 EXPOSE 3000
 
-CMD ["pnpm", "run", "start"]
+CMD ["sh", "-c", "pnpm exec prisma migrate deploy && pnpm run start"]
