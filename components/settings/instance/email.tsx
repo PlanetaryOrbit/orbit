@@ -18,16 +18,13 @@ import {
 import { toast } from "react-hot-toast";
 
 export interface EmailSettingsHandle {
-  /** Persist the current form. Resolves to true on success. */
   save: () => Promise<boolean>;
-  /** True while a save request is in flight. */
   isSaving: () => boolean;
 }
 
 interface EmailSettingsProps {
   triggerToast?: typeof toast;
   onLockedChange?: (locked: boolean) => void;
-  /** Called whenever the form's dirty state changes, so the parent can enable/disable Save. */
   onDirtyChange?: (dirty: boolean) => void;
 }
 

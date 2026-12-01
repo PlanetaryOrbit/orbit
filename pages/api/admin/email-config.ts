@@ -90,8 +90,6 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
 
     return res.json({
       success: true,
-      // Instance settings are authoritative; env is only a fallback until a
-      // provider (including "disabled") has been saved here.
       envFallback: !hasStoredProvider && envManaged(),
       envManaged: envManaged(),
       envProvider: env.provider,
@@ -103,7 +101,6 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
       smtpSecure: map.emailSmtpSecure === true,
       smtpUser: typeof map.emailSmtpUser === 'string' ? map.emailSmtpUser : '',
       smtpPass: map.emailSmtpPass ? REDACTED_SECRET : '',
-      // What delivery actually resolves to right now.
       activeProvider: active.provider,
       activeFrom: active.from,
       activeSource: active.source,
