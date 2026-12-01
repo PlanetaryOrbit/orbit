@@ -24,8 +24,12 @@ RUN --mount=type=cache,target=/usr/src/app/.next/cache \
     pnpm run build
 
 RUN chown -R node:node /usr/src/app
+
+COPY --chmod=755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+
 USER node
 
 EXPOSE 3000
 
+ENTRYPOINT ["docker-entrypoint.sh"]
 CMD ["pnpm", "run", "start"]

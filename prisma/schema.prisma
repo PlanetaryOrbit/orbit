@@ -215,8 +215,8 @@ model userInfo {
 model QuotaRole {
   quotaId String @db.Uuid
   roleId  String @db.Uuid
-  quota   Quota  @relation(fields: [quotaId], references: [id])
-  role    role   @relation(fields: [roleId], references: [id])
+  quota   Quota  @relation(fields: [quotaId], references: [id], onDelete: Cascade)
+  role    role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
 
   @@unique([quotaId, roleId])
 }
@@ -276,8 +276,8 @@ model DepartmentMember {
 model QuotaDepartment {
   quotaId      String     @db.Uuid
   departmentId String     @db.Uuid
-  quota        Quota      @relation(fields: [quotaId], references: [id])
-  department   department @relation(fields: [departmentId], references: [id])
+  quota        Quota      @relation(fields: [quotaId], references: [id], onDelete: Cascade)
+  department   department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
 
   @@unique([quotaId, departmentId])
 }
