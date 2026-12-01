@@ -1,6 +1,7 @@
 import { setSessionCookie } from '@/utils/authCookies';
 import cache from '@/utils/cache';
 import prisma from '@/utils/database';
+import { sendLoginAlertEmail } from '@/utils/emailEvents';
 import { checkRateLimit, getClientIp, sendRateLimitExceeded } from '@/utils/rateLimit';
 import { createSession } from '@/utils/session';
 import { getUsername, getThumbnail, getDisplayName } from '@/utils/userinfoEngine';
@@ -253,6 +254,21 @@ async function handler(req: NextApiRequest, res: NextApiResponse<Response>) {
     const session = await createSession(BigInt(id), getClientIp(req), req.headers['user-agent']);
 
     setSessionCookie(res, session.token);
+
+    const ip = getClientIp(req);
+    const knownAddress = await prisma.authSession
+      .findFirst({
+        where: { userId: BigInt(id), ipAddress: ip, NOT: { id: session.id } },
+        select: { id: true },
+      })
+      .catch(() => ({ id: 'unknown' }));
+
+    if (!knownAddress) {
+      await sendLoginAlertEmail(BigInt(id), {
+        ip,
+        userAgent: req.headers['user-agent'] ?? null,
+      });
+    }
 
     let username = await cache.get<string>(`roblox:username:${id}`);
 

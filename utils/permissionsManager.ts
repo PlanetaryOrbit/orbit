@@ -13,6 +13,7 @@ import cache from './cache';
 import { getConfig } from './configEngine';
 import { validateCsrf } from './csrf';
 import prisma from './database';
+import { sendRankChangedEmail } from './emailEvents';
 import { getSessionByToken } from './session';
 import { getThumbnail } from './userinfoEngine';
 
@@ -1106,6 +1107,7 @@ export async function checkSpecificUser(userID: number | bigint) {
       console.log(`[update-group] Skipping assignment of owner role ${role.id} to user ${userID}`);
       continue;
     }
+    const previousRole = user.roles[0] ?? null;
     await prisma.user.update({
       where: {
         userid: BigInt(userID),
@@ -1118,6 +1120,14 @@ export async function checkSpecificUser(userID: number | bigint) {
         },
       },
     });
+
+    if (previousRole?.id !== role.id) {
+      await sendRankChangedEmail(BigInt(userID), {
+        workspaceGroupId: w.groupId,
+        previousRoleName: previousRole?.name ?? null,
+        newRoleName: role.name,
+      });
+    }
     await prisma.workspaceMember
       .upsert({
         where: {

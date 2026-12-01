@@ -5,6 +5,7 @@ import { setSessionCookie } from '@/utils/authCookies';
 import cache from '@/utils/cache';
 import { validateCsrf } from '@/utils/csrf';
 import prisma from '@/utils/database';
+import { sendPasswordChangedEmail } from '@/utils/emailEvents';
 import { checkRateLimit, sendRateLimitExceeded } from '@/utils/rateLimit';
 import { deleteOtherSessions, rotateSessionToken } from '@/utils/session';
 import bcryptjs from 'bcryptjs';
@@ -79,6 +80,8 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse<ResponseB
     if (req.auth.session) {
       await deleteOtherSessions(userId, req.auth.session.id);
     }
+
+    await sendPasswordChangedEmail(userId);
 
     return res.status(200).json({ success: true });
   } catch (error) {

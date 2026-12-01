@@ -1,5 +1,10 @@
 import { withKey } from '@/lib/withAuth';
 import prisma from '@/utils/database';
+import {
+  sendNoticeEndedEmail,
+  sendNoticeReviewedEmail,
+  sendNoticeSubmittedEmail,
+} from '@/utils/emailEvents';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
 export default withKey(handler);
@@ -173,6 +178,13 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
         },
       });
 
+      await sendNoticeSubmittedEmail(newNotice.userId, {
+        workspaceGroupId: newNotice.workspaceGroupId,
+        startTime: newNotice.startTime,
+        endTime: newNotice.endTime,
+        reason: newNotice.reason,
+      });
+
       return res.status(201).json({
         success: true,
         data: {
@@ -236,6 +248,12 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
         },
       });
 
+      await sendNoticeReviewedEmail(updatedNotice.userId, {
+        workspaceGroupId: updatedNotice.workspaceGroupId,
+        approved: updatedNotice.approved === true,
+        reviewComment: updatedNotice.reviewComment,
+      });
+
       return res.status(200).json({
         success: true,
         data: {
@@ -288,6 +306,11 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
           revoked: true,
           reviewed: true,
         },
+      });
+
+      await sendNoticeEndedEmail(revokedNotice.userId, {
+        workspaceGroupId: revokedNotice.workspaceGroupId,
+        endedBy: 'staff',
       });
 
       return res.status(200).json({

@@ -1,0 +1,177 @@
+import { AuthenticatedRequest, withAuth } from '@/lib/withAuth';
+import { validateCsrf } from '@/utils/csrf';
+import prisma from '@/utils/database';
+import { EMAIL_CONFIG_KEYS, getEmailConfig, invalidateEmailConfigCache } from '@/utils/email';
+import type { NextApiResponse } from 'next';
+
+const REDACTED_SECRET = '••••••••';
+
+const EMAIL_KEYS = new Set<string>(EMAIL_CONFIG_KEYS);
+
+/** Accepts either `user@example.com` or `Display Name <user@example.com>`. */
+function isValidSender(value: string): boolean {
+  const bracketed = value.match(/<([^>]+)>/);
+  const address = (bracketed ? bracketed[1] : value).trim();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address);
+}
+
+function envManaged(): boolean {
+  return Boolean(
+    process.env.EMAIL_PROVIDER ||
+      process.env.PB_API_KEY ||
+      process.env.PB_FROM ||
+      process.env.SMTP_HOST ||
+      process.env.SMTP_PORT ||
+      process.env.SMTP_SECURE ||
+      process.env.SMTP_USER ||
+      process.env.SMTP_PASS ||
+      process.env.SMTP_FROM,
+  );
+}
+
+function envPayload() {
+  const pbKey = process.env.PB_API_KEY;
+  const smtpHost = process.env.SMTP_HOST;
+  const forced = process.env.EMAIL_PROVIDER;
+
+  return {
+    provider:
+      forced === 'postbound' || forced === 'smtp'
+        ? forced
+        : pbKey
+          ? 'postbound'
+          : smtpHost
+            ? 'smtp'
+            : '',
+    from: process.env.PB_FROM || process.env.SMTP_FROM || '',
+    postboundKey: pbKey ? REDACTED_SECRET : '',
+    smtpHost: smtpHost || '',
+    smtpPort: process.env.SMTP_PORT || '',
+    smtpSecure: process.env.SMTP_SECURE === 'true',
+    smtpUser: process.env.SMTP_USER || '',
+    smtpPass: process.env.SMTP_PASS ? REDACTED_SECRET : '',
+  };
+}
+
+export default withAuth(handler);
+
+export async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
+  if (!req.auth.userId) {
+    return res.status(401).json({ success: false, error: 'Not authenticated' });
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { userid: BigInt(req.auth.userId) },
+    select: { isOwner: true },
+  });
+
+  if (!user?.isOwner) {
+    return res.status(403).json({ success: false, error: 'Owner privileges required' });
+  }
+
+  if (!validateCsrf(req, res)) {
+    return res.status(403).json({ success: false, error: 'Invalid origin' });
+  }
+
+  if (req.method === 'GET') {
+    const rows = await prisma.instanceConfig.findMany({
+      where: { key: { in: [...EMAIL_KEYS] } },
+    });
+
+    const map = rows.reduce<Record<string, unknown>>((acc, row) => {
+      acc[row.key] = row.value;
+      return acc;
+    }, {});
+
+    const active = await getEmailConfig();
+    const hasStoredProvider = typeof map.emailProvider === 'string';
+    const storedProvider = hasStoredProvider ? (map.emailProvider as string) : '';
+    const env = envPayload();
+
+    return res.json({
+      success: true,
+      // Instance settings are authoritative; env is only a fallback until a
+      // provider (including "disabled") has been saved here.
+      envFallback: !hasStoredProvider && envManaged(),
+      envManaged: envManaged(),
+      envProvider: env.provider,
+      provider: storedProvider,
+      from: typeof map.emailFrom === 'string' ? map.emailFrom : '',
+      postboundKey: map.emailPbApiKey ? REDACTED_SECRET : '',
+      smtpHost: typeof map.emailSmtpHost === 'string' ? map.emailSmtpHost : '',
+      smtpPort: map.emailSmtpPort != null ? String(map.emailSmtpPort) : '',
+      smtpSecure: map.emailSmtpSecure === true,
+      smtpUser: typeof map.emailSmtpUser === 'string' ? map.emailSmtpUser : '',
+      smtpPass: map.emailSmtpPass ? REDACTED_SECRET : '',
+      // What delivery actually resolves to right now.
+      activeProvider: active.provider,
+      activeFrom: active.from,
+      activeSource: active.source,
+    });
+  }
+
+  if (req.method === 'POST') {
+    if (envManaged()) {
+      return res.status(403).json({
+        success: false,
+        error: 'Cannot modify email settings when environment variables are set',
+        envManaged: true,
+      });
+    }
+
+    const {
+      provider,
+      from,
+      postboundKey,
+      smtpHost,
+      smtpPort,
+      smtpSecure,
+      smtpUser,
+      smtpPass,
+    } = req.body ?? {};
+
+    if (provider !== '' && provider !== 'postbound' && provider !== 'smtp') {
+      return res.status(400).json({ success: false, error: 'Choose a valid provider' });
+    }
+
+    if (typeof from === 'string' && from.trim() && !isValidSender(from.trim())) {
+      return res.status(400).json({ success: false, error: 'The sender address is not valid' });
+    }
+
+    const port = Number.parseInt(String(smtpPort ?? ''), 10);
+
+    const updates = [
+      { key: 'emailProvider', value: provider || '' },
+      { key: 'emailFrom', value: typeof from === 'string' ? from.trim() : '' },
+      { key: 'emailPbApiKey', value: typeof postboundKey === 'string' ? postboundKey.trim() : '' },
+      { key: 'emailSmtpHost', value: typeof smtpHost === 'string' ? smtpHost.trim() : '' },
+      { key: 'emailSmtpPort', value: Number.isFinite(port) && port > 0 ? port : null },
+      { key: 'emailSmtpSecure', value: smtpSecure === true },
+      { key: 'emailSmtpUser', value: typeof smtpUser === 'string' ? smtpUser.trim() : '' },
+      { key: 'emailSmtpPass', value: typeof smtpPass === 'string' ? smtpPass : '' },
+    ];
+
+    try {
+      await Promise.all(
+        updates
+          .filter(({ value }) => typeof value !== 'string' || value.trim() !== REDACTED_SECRET)
+          .map(({ key, value }) =>
+            prisma.instanceConfig.upsert({
+              where: { key },
+              update: { value, updatedAt: new Date() },
+              create: { key, value, updatedAt: new Date() },
+            }),
+          ),
+      );
+
+      invalidateEmailConfigCache();
+
+      return res.json({ success: true });
+    } catch (error) {
+      console.error('Failed to save email config:', error);
+      return res.status(500).json({ success: false, error: 'Failed to save email settings' });
+    }
+  }
+
+  return res.status(405).json({ success: false, error: 'Method not allowed' });
+}

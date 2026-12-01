@@ -1,4 +1,4 @@
-export type AccountTab = 'profile' | 'connections' | 'security' | 'preferences';
+export type AccountTab = 'profile' | 'email' | 'connections' | 'security' | 'preferences';
 export type ProviderKey = 'discord' | 'google';
 
 export type AccountSession = {
@@ -26,7 +26,7 @@ export const DEFAULT_ACCOUNT_PREFERENCES: AccountPreferences = {
   compact: false,
 };
 
-export const ACCOUNT_TABS: AccountTab[] = ['profile', 'connections', 'security', 'preferences'];
+export const ACCOUNT_TABS: AccountTab[] = ['profile', 'email', 'connections', 'security', 'preferences'];
 
 export function isAccountTab(value: unknown): value is AccountTab {
   return typeof value === 'string' && ACCOUNT_TABS.includes(value as AccountTab);

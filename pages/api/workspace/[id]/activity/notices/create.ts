@@ -1,6 +1,7 @@
 import { AuthenticatedRequest } from '@/lib/withAuth';
 import { fetchworkspace, getConfig, setConfig } from '@/utils/configEngine';
 import prisma, { inactivityNotice } from '@/utils/database';
+import { sendNoticeSubmittedEmail } from '@/utils/emailEvents';
 // import { withAuth } from '@/lib/withSession'
 import { withPermissionCheck } from '@/utils/permissionsManager';
 import { getUsername, getThumbnail, getDisplayName } from '@/utils/userinfoEngine';
@@ -33,6 +34,13 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
         reason: req.body.reason,
         workspaceGroupId: parseInt(req.query.id as string),
       },
+    });
+
+    await sendNoticeSubmittedEmail(BigInt(req.auth.userId), {
+      workspaceGroupId: session.workspaceGroupId,
+      startTime: session.startTime,
+      endTime: session.endTime,
+      reason: session.reason,
     });
 
     return res.status(200).json({

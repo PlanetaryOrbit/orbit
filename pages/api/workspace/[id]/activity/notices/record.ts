@@ -1,5 +1,6 @@
 import { withAuth } from '@/lib/withAuth';
 import prisma from '@/utils/database';
+import { sendNoticeReviewedEmail } from '@/utils/emailEvents';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
 export default withAuth(async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -94,6 +95,12 @@ export default withAuth(async function handler(req: NextApiRequest, res: NextApi
         reviewed: true,
         approved: true,
       },
+    });
+
+    await sendNoticeReviewedEmail(notice.userId, {
+      workspaceGroupId: notice.workspaceGroupId,
+      approved: true,
+      reviewComment: notice.reviewComment,
     });
 
     return res.status(201).json({

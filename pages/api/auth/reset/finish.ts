@@ -1,4 +1,5 @@
 import prisma from '@/utils/database';
+import { sendPasswordChangedEmail } from '@/utils/emailEvents';
 import { checkRateLimit, sendRateLimitExceeded } from '@/utils/rateLimit';
 import { findLatestResetState, isVerificationExpired } from '@/utils/verification';
 import bcryptjs from 'bcryptjs';
@@ -51,6 +52,8 @@ async function authHandler(req: NextApiRequest, res: NextApiResponse) {
   await prisma.verificationState.delete({
     where: { id: verification.id },
   });
+
+  await sendPasswordChangedEmail(userId, { viaReset: true });
 
   res.status(200).json({ success: true });
 }

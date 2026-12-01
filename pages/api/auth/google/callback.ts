@@ -2,6 +2,7 @@ import type { AuthenticatedRequest } from '@/lib/withAuth';
 import { invalidateUserProfileCache } from '@/utils/accountCache';
 import { setSessionCookie } from '@/utils/authCookies';
 import prisma from '@/utils/database';
+import { adoptVerifiedEmail } from '@/utils/emailEvents';
 import { consumeOAuthState } from '@/utils/oauth';
 import { getCanonicalOrigin } from '@/utils/origin';
 import { createSession, getSessionByToken } from '@/utils/session';
@@ -164,6 +165,8 @@ export default async function handler(req: AuthenticatedRequest, res: NextApiRes
 
       await invalidateUserProfileCache(userId);
 
+      await adoptVerifiedEmail(userId, email);
+
       return res.redirect('/settings?tab=connections&linked=google');
     }
 
@@ -174,6 +177,8 @@ export default async function handler(req: AuthenticatedRequest, res: NextApiRes
     if (!existingGoogle?.robloxUserId) {
       return res.redirect('/login?error=google-not-linked');
     }
+
+    await adoptVerifiedEmail(existingGoogle.robloxUserId, existingGoogle.email);
 
     const ipAddress = (req.headers['cf-connecting-ip'] ||
       req.headers['x-real-ip'] ||

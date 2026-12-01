@@ -1,4 +1,5 @@
 import prisma from '@/utils/database';
+import { sendPasswordResetCode } from '@/utils/emailEvents';
 import { checkRateLimit, sendRateLimitExceeded } from '@/utils/rateLimit';
 import { getRobloxThumbnail, getRobloxDisplayName } from '@/utils/roblox';
 import { generateVerificationCode } from '@/utils/verification';
@@ -36,6 +37,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       isReset: true,
     },
   });
+
+  await sendPasswordResetCode(existingUser.userid, verificationCode);
 
   const [thumbnail, displayName] = await Promise.all([
     getRobloxThumbnail(authid).catch(() => ''),

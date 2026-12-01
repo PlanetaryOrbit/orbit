@@ -1,5 +1,6 @@
 import { AuthenticatedRequest } from '@/lib/withAuth';
 import prisma from '@/utils/database';
+import { sendNoticeEndedEmail, sendNoticeReviewedEmail } from '@/utils/emailEvents';
 import { logAudit } from '@/utils/logs';
 import { withPermissionCheck } from '@/utils/permissionsManager';
 // pages/api/workspace/[id]/activity/notices/update.ts
@@ -87,6 +88,10 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
           { before, after: null, reviewer: (req as any).auth?.userId || null },
         );
       } catch (e) {}
+      await sendNoticeEndedEmail(notice.userId, {
+        workspaceGroupId: notice.workspaceGroupId,
+        endedBy: 'staff',
+      });
     } else {
       const after = await prisma.inactivityNotice.update({
         where: { id },
@@ -105,6 +110,11 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
           { before, after, reviewer: (req as any).auth?.userId || null },
         );
       } catch (e) {}
+      await sendNoticeReviewedEmail(after.userId, {
+        workspaceGroupId: after.workspaceGroupId,
+        approved: after.approved === true,
+        reviewComment: after.reviewComment,
+      });
     }
 
     return res.status(200).json({ success: true });

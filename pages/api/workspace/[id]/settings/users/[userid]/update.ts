@@ -1,4 +1,5 @@
 import prisma from '@/utils/database';
+import { sendRankChangedEmail } from '@/utils/emailEvents';
 import { logAudit } from '@/utils/logs';
 import { withPermissionCheck } from '@/utils/permissionsManager';
 // Next.js API route support: https://nextjs.org/docs/api-routes/introduction
@@ -96,6 +97,14 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
       },
     );
   } catch (e) {}
+
+  if (user.roles[0].id !== req.body.role) {
+    await sendRankChangedEmail(BigInt(req.query.userid as string), {
+      workspaceGroupId: parseInt(req.query.id as string),
+      previousRoleName: user.roles[0].name,
+      newRoleName: newrole.name,
+    });
+  }
 
   res.status(200).json({ success: true });
 }

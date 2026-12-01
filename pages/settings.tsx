@@ -1,6 +1,7 @@
 'use client';
 
 import ConnectionsPanel from '@/components/account/connections-panel';
+import EmailPanel from '@/components/account/email-panel';
 import PreferencesPanel from '@/components/account/preferences-panel';
 import ProfilePanel from '@/components/account/profile-panel';
 import SecurityPanel from '@/components/account/security-panel';
@@ -24,7 +25,7 @@ import {
 import { useOAuthConfig } from '@/hooks/useOAuthConfig';
 import { loginState, type LoginState } from '@/state';
 import { Dialog, Transition } from '@headlessui/react';
-import { IconAdjustments, IconLink, IconShield, IconUser, IconX } from '@tabler/icons-react';
+import { IconAdjustments, IconLink, IconMail, IconShield, IconUser, IconX } from '@tabler/icons-react';
 import axios from 'axios';
 import clsx from 'clsx';
 import type { NextPage } from 'next';
@@ -40,6 +41,12 @@ const TABS = [
     label: 'Profile',
     description: 'Your Roblox identity and synced details.',
     icon: IconUser,
+  },
+  {
+    key: 'email',
+    label: 'Email',
+    description: 'Where Orbit sends account and workspace notifications.',
+    icon: IconMail,
   },
   {
     key: 'connections',
@@ -305,6 +312,8 @@ const AccountSettings: NextPage = () => {
 
   const renderContent = () => {
     switch (tab) {
+      case 'email':
+        return <EmailPanel />;
       case 'connections':
         return (
           <ConnectionsPanel

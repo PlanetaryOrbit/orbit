@@ -63,6 +63,8 @@ model user {
   isOwner                  Boolean?
   picture                  String?
   username                 String?
+  email                    String?                 @unique
+  emailVerified            DateTime?
   registered               Boolean?
   isFirstLogin             Boolean?                @default(true)
   birthdayDay              Int?
@@ -105,6 +107,7 @@ model user {
   promotionRecommendationsReceived promotionRecommendation[] @relation("RecommendationTarget")
   promotionRecommendationsReviewed promotionRecommendation[] @relation("RecommendationReviewer")
   media                     media[]
+  emailVerifications        emailVerification[]
 }
 
 model AuthSession {
@@ -153,6 +156,22 @@ model VerificationState {
   createdAt DateTime @default(now())
 
   @@index([code])
+}
+
+/// Pending email address change. The address is only written to `user` once the
+/// code is confirmed, so an unverified (possibly mistyped) address is never used
+/// for outbound mail.
+model emailVerification {
+  id        String   @id @default(cuid())
+  userId    BigInt
+  email     String
+  code      String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      user     @relation(fields: [userId], references: [userid], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([email])
 }
 
 model pendingVerification {
