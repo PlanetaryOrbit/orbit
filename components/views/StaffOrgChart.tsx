@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo } from 'react';
 
 export type OrgChartNode = {
   userId: string;
@@ -19,7 +19,7 @@ type Props = {
 
 const MAX_DEPTH = 48;
 const CARD_CLASS =
-  'group flex w-[6.5rem] flex-col items-center rounded-2xl bg-zinc-100/90 px-2 py-2.5 text-center transition hover:bg-primary/10 dark:bg-white/5 dark:hover:bg-primary/15 sm:w-[7.25rem]';
+  'group flex w-[6.25rem] flex-col items-center rounded-2xl bg-zinc-100/90 px-2 py-2.5 text-center transition hover:bg-primary/10 dark:bg-white/5 dark:hover:bg-primary/15 sm:w-[7.25rem]';
 
 function PersonCard({
   node,
@@ -141,11 +141,6 @@ function OrgSubtree({
 }
 
 const StaffOrgChart: React.FC<Props> = ({ workspaceId, nodes, edges, hasViewMemberProfiles }) => {
-  const viewportRef = useRef<HTMLDivElement>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(1);
-  const [contentHeight, setContentHeight] = useState(0);
-
   const { nodesById, childrenByManager, roots } = useMemo(() => {
     const nodesById = new Map(nodes.map((n) => [n.userId, n]));
     const childrenByManager = new Map<string, string[]>();
@@ -175,30 +170,6 @@ const StaffOrgChart: React.FC<Props> = ({ workspaceId, nodes, edges, hasViewMemb
     return { nodesById, childrenByManager, roots };
   }, [nodes, edges]);
 
-  useEffect(() => {
-    const viewport = viewportRef.current;
-    const content = contentRef.current;
-    if (!viewport || !content || nodes.length === 0) return;
-
-    const fit = () => {
-      const available = viewport.clientWidth;
-      const needed = content.scrollWidth;
-      setContentHeight(content.offsetHeight);
-      if (!available || !needed) {
-        setScale(1);
-        return;
-      }
-      const next = Math.min(1, Math.max(0.55, (available - 8) / needed));
-      setScale(Number(next.toFixed(3)));
-    };
-
-    fit();
-    const observer = new ResizeObserver(fit);
-    observer.observe(viewport);
-    observer.observe(content);
-    return () => observer.disconnect();
-  }, [nodes, edges, roots]);
-
   if (nodes.length === 0) {
     return (
       <div className='flex flex-col items-center justify-center rounded-2xl bg-zinc-50/80 py-14 text-center dark:bg-white/5'>
@@ -215,40 +186,23 @@ const StaffOrgChart: React.FC<Props> = ({ workspaceId, nodes, edges, hasViewMemb
 
   return (
     <div className='space-y-3'>
-      <div className='flex items-start justify-between gap-3'>
-        <p className='text-[11px] leading-snug text-zinc-500 sm:text-xs dark:text-zinc-400'>
-          Reporting lines from line manager settings. Scaled to fit this panel.
-        </p>
-        <span className='shrink-0 rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-medium text-zinc-500 tabular-nums dark:bg-white/5 dark:text-zinc-400'>
-          {Math.round(scale * 100)}%
-        </span>
-      </div>
+      <p className='text-[11px] leading-snug text-zinc-500 sm:text-xs dark:text-zinc-400'>
+        Reporting lines from line manager settings. Swipe or scroll sideways to explore.
+      </p>
 
-      <div
-        ref={viewportRef}
-        className='overflow-hidden rounded-2xl bg-zinc-50/60 py-5 dark:bg-white/[0.03]'
-      >
-        <div
-          className='flex justify-center'
-          style={{ height: contentHeight ? contentHeight * scale : undefined }}
-        >
-          <div
-            ref={contentRef}
-            className='flex min-w-min origin-top items-start justify-center gap-4 px-3 sm:gap-5'
-            style={{ transform: `scale(${scale})` }}
-          >
-            {roots.map((rootId) => (
-              <OrgSubtree
-                key={rootId}
-                userId={rootId}
-                nodesById={nodesById}
-                childrenByManager={childrenByManager}
-                workspaceId={workspaceId}
-                hasViewMemberProfiles={hasViewMemberProfiles}
-                depth={0}
-              />
-            ))}
-          </div>
+      <div className='max-h-[min(70vh,52rem)] overflow-x-auto overflow-y-auto rounded-2xl bg-zinc-50/60 py-5 dark:bg-white/[0.03]'>
+        <div className='mx-auto flex w-max min-w-full items-start justify-center gap-3 px-3 sm:gap-4'>
+          {roots.map((rootId) => (
+            <OrgSubtree
+              key={rootId}
+              userId={rootId}
+              nodesById={nodesById}
+              childrenByManager={childrenByManager}
+              workspaceId={workspaceId}
+              hasViewMemberProfiles={hasViewMemberProfiles}
+              depth={0}
+            />
+          ))}
         </div>
       </div>
     </div>

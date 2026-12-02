@@ -63,7 +63,6 @@ const EmailSettings = forwardRef<EmailSettingsHandle, EmailSettingsProps>(
     const [webhookSecret, setWebhookSecret] = useState('');
     const [testTo, setTestTo] = useState('');
 
-    // Snapshot of last-saved values, used for dirty detection.
     const savedRef = useRef({
       provider: '',
       from: '',
@@ -103,7 +102,6 @@ const EmailSettings = forwardRef<EmailSettingsHandle, EmailSettingsProps>(
       ],
     );
 
-    // Notify parent of dirty-state changes.
     useEffect(() => {
       onDirtyChange?.(computeDirty());
     }, [computeDirty, onDirtyChange]);

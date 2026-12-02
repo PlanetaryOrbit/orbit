@@ -1030,7 +1030,7 @@ const Profile: pageWithLayout<pageProps> = ({
   return (
     <ProfilePageShell>
       <div className='flex flex-col gap-5 lg:flex-row lg:items-start lg:gap-5'>
-        <aside className='lg:sticky lg:top-5 lg:w-56 xl:w-60 shrink-0'>
+        <aside className='w-full shrink-0 lg:sticky lg:top-5 lg:w-56 xl:w-60'>
           <ProfilePanel className='overflow-hidden'>
             <div
               className='h-12 w-full'
@@ -1190,7 +1190,7 @@ const Profile: pageWithLayout<pageProps> = ({
         </aside>
 
         <div className='min-w-0 flex-1'>
-          <ProfilePanel className='overflow-hidden'>
+          <ProfilePanel className='overflow-visible'>
             <Tab.Group>
               <Tab.List className={`${profileTabListClass} mx-4 mt-4 sm:mx-5`}>
                 <Tab className={({ selected }) => profileTabClass(selected)}>

@@ -98,8 +98,8 @@ type InformationTabProps = {
   }>;
   isUser?: boolean;
   isAdmin?: boolean;
-  canEditMembers?: boolean; // Level 2: can edit everything
-  canEditBasicInfo?: boolean; // Level 1: can only edit birthday, discord, timezone
+  canEditMembers?: boolean;
+  canEditBasicInfo?: boolean;
 };
 
 const InfoRow = ({
@@ -111,8 +111,10 @@ const InfoRow = ({
   children: React.ReactNode;
   locked?: boolean;
 }) => (
-  <div className={`flex items-center gap-4 py-3 ${locked ? 'opacity-50' : ''}`}>
-    <span className='w-28 shrink-0 text-[11px] font-medium uppercase tracking-wide text-zinc-400 dark:text-zinc-500'>
+  <div
+    className={`flex flex-col gap-1.5 py-3 sm:flex-row sm:items-center sm:gap-4 ${locked ? 'opacity-50' : ''}`}
+  >
+    <span className='shrink-0 text-[11px] font-medium uppercase tracking-wide text-zinc-400 sm:w-28 dark:text-zinc-500'>
       {label}
     </span>
     <div className='min-w-0 flex-1'>{children}</div>
@@ -169,8 +171,8 @@ export function InformationTab({
   availableDepartments = [],
   isUser,
   isAdmin,
-  canEditMembers = false, // Level 2: full edit permissions
-  canEditBasicInfo = false, // Level 1: basic info only
+  canEditMembers = false,
+  canEditBasicInfo = false,
 }: InformationTabProps) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
@@ -191,13 +193,8 @@ export function InformationTab({
 
   const workspaceId = router.query.id as string;
 
-  // Determine edit level:
-  // Level 2: Admin OR canEditMembers (full permissions)
-  // Level 1: isUser OR canEditBasicInfo (basic info only)
-  // Level 0: No edit permissions
   const editLevel = isAdmin || canEditMembers ? 2 : isUser || canEditBasicInfo ? 1 : 0;
   const canEdit = editLevel > 0;
-  const canEditEverything = editLevel >= 2;
 
   const filteredManagers =
     managerQuery === ''
@@ -231,12 +228,10 @@ export function InformationTab({
       const updateData: any = {};
 
       if (editLevel >= 2) {
-        // Level 2 can edit everything
         updateData.departmentIds = selectedDepartments.map((d) => d.id);
         updateData.lineManagerId = selectedManager?.userid || null;
       }
 
-      // Level 1 and Level 2 can edit basic info
       if (editLevel >= 1) {
         updateData.timezone = selectedTimezone || null;
         updateData.birthdayDay = birthdayDay ? parseInt(birthdayDay as string) : null;
@@ -444,7 +439,7 @@ export function InformationTab({
                   leaveFrom='opacity-100'
                   leaveTo='opacity-0'
                 >
-                  <Listbox.Options className='absolute z-[200] mt-1 max-h-60 w-full overflow-auto rounded-xl border border-zinc-200 bg-white py-1 text-sm shadow-lg dark:border-zinc-700 dark:bg-zinc-800'>
+                  <Listbox.Options className='absolute z-[200] mt-1 max-h-60 w-full overflow-auto rounded-xl bg-white py-1 text-sm shadow-xl dark:bg-zinc-800'>
                     <Listbox.Option
                       value=''
                       className={({ active }) =>
@@ -511,7 +506,7 @@ export function InformationTab({
                   </span>
                 </button>
                 {deptOpen && (
-                  <div className='absolute z-[200] mt-1 max-h-60 w-full overflow-auto rounded-xl border border-zinc-200 bg-white py-1 text-sm shadow-lg dark:border-zinc-700 dark:bg-zinc-800'>
+                  <div className='absolute z-[200] mt-1 max-h-60 w-full overflow-auto rounded-xl bg-white py-1 text-sm shadow-xl dark:bg-zinc-800'>
                     {availableDepartments.map((dept) => {
                       const isSelected = selectedDepartments.some((d) => d.id === dept.id);
                       return (
@@ -584,7 +579,7 @@ export function InformationTab({
                   leaveTo='opacity-0'
                   afterLeave={() => setManagerQuery('')}
                 >
-                  <Combobox.Options className='absolute z-[200] mt-1 w-full overflow-auto rounded-xl border border-zinc-200 bg-white py-1 text-sm shadow-xl dark:border-zinc-700 dark:bg-zinc-800'>
+                  <Combobox.Options className='absolute z-[200] mt-1 max-h-60 w-full overflow-auto rounded-xl bg-white py-1 text-sm shadow-xl dark:bg-zinc-800'>
                     <Combobox.Option
                       value={null}
                       className={({ active }) =>

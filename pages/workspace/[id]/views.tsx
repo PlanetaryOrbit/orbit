@@ -865,10 +865,10 @@ const Views: pageWithLayout<pageProps> = ({
         workspaceLabel={workspaceLabel}
       />
 
-      <div className='flex flex-col gap-5 md:flex-row md:gap-6'>
-        <div className='w-full shrink-0 md:w-56'>
+      <div className='flex flex-col gap-4 lg:flex-row lg:gap-6'>
+        <div className='w-full shrink-0 lg:w-56'>
           <ViewsPanel className='overflow-hidden'>
-            <div className='flex items-center justify-between border-b border-zinc-100 px-3 py-3 dark:border-zinc-800'>
+            <div className='hidden items-center justify-between px-3 py-3 lg:flex'>
               <span className='text-[10px] font-semibold uppercase tracking-wider text-zinc-400'>
                 Views
               </span>
@@ -887,9 +887,9 @@ const Views: pageWithLayout<pageProps> = ({
               )}
             </div>
 
-            <div className='space-y-0.5 p-1.5'>
+            <div className='flex gap-1 overflow-x-auto p-1.5 lg:flex-col lg:space-y-0.5 lg:overflow-visible'>
               <div
-                className={`group flex items-center justify-between gap-1 rounded-lg transition-colors ${
+                className={`group flex shrink-0 items-center justify-between gap-1 rounded-lg transition-colors ${
                   mainPanelMode === 'table' && selectedViewId === null
                     ? 'bg-primary/8 dark:bg-primary/10'
                     : 'hover:bg-zinc-50 dark:hover:bg-zinc-700/40'
@@ -900,7 +900,7 @@ const Views: pageWithLayout<pageProps> = ({
                   onClick={() => {
                     resetToDefault();
                   }}
-                  className='flex w-full min-w-0 items-center gap-2.5 px-2 py-1.5 text-left'
+                  className='flex w-full min-w-0 items-center gap-2 px-2.5 py-2 text-left lg:gap-2.5 lg:px-2 lg:py-1.5'
                 >
                   <span className='flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300'>
                     <IconUsers
@@ -909,7 +909,7 @@ const Views: pageWithLayout<pageProps> = ({
                     />
                   </span>
                   <span
-                    className={`truncate text-sm font-medium ${
+                    className={`whitespace-nowrap text-sm font-medium ${
                       mainPanelMode === 'table' && selectedViewId === null
                         ? 'text-primary'
                         : 'text-zinc-700 dark:text-zinc-300'
@@ -921,7 +921,7 @@ const Views: pageWithLayout<pageProps> = ({
               </div>
 
               <div
-                className={`group flex items-center justify-between gap-1 rounded-lg transition-colors ${
+                className={`group flex shrink-0 items-center justify-between gap-1 rounded-lg transition-colors ${
                   mainPanelMode === 'orgChart'
                     ? 'bg-primary/8 dark:bg-primary/10'
                     : 'hover:bg-zinc-50 dark:hover:bg-zinc-700/40'
@@ -934,7 +934,7 @@ const Views: pageWithLayout<pageProps> = ({
                     setIsEditMode(false);
                     setMainPanelMode('orgChart');
                   }}
-                  className='flex w-full min-w-0 items-center gap-2.5 px-2 py-1.5 text-left'
+                  className='flex w-full min-w-0 items-center gap-2 px-2.5 py-2 text-left lg:gap-2.5 lg:px-2 lg:py-1.5'
                 >
                   <span className='flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300'>
                     <IconSitemap
@@ -943,7 +943,7 @@ const Views: pageWithLayout<pageProps> = ({
                     />
                   </span>
                   <span
-                    className={`truncate text-sm font-medium ${
+                    className={`whitespace-nowrap text-sm font-medium ${
                       mainPanelMode === 'orgChart'
                         ? 'text-primary'
                         : 'text-zinc-700 dark:text-zinc-300'
@@ -954,17 +954,32 @@ const Views: pageWithLayout<pageProps> = ({
                 </button>
               </div>
 
+              {hasUseSavedViews() && hasCreateViews() && (
+                <button
+                  type='button'
+                  onClick={openSaveDialog}
+                  title='Create View'
+                  className='inline-flex shrink-0 items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-medium text-zinc-500 transition-colors hover:bg-zinc-50 hover:text-zinc-800 lg:hidden dark:hover:bg-zinc-700/40 dark:hover:text-zinc-200'
+                >
+                  <IconPlus
+                    className='h-3.5 w-3.5'
+                    stroke={2}
+                  />
+                  New view
+                </button>
+              )}
+
               {hasUseSavedViews() && (
                 <>
                   {savedViews.length === 0 && (
-                    <p className='px-2 py-2 text-center text-xs text-zinc-400 dark:text-zinc-500'>
+                    <p className='hidden px-2 py-2 text-center text-xs text-zinc-400 lg:block dark:text-zinc-500'>
                       No saved views
                     </p>
                   )}
                   {savedViews.map((v) => (
                     <div
                       key={v.id}
-                      className={`group flex items-center justify-between gap-1 rounded-lg transition-colors ${
+                      className={`group flex shrink-0 items-center justify-between gap-1 rounded-lg transition-colors ${
                         selectedViewId === v.id
                           ? 'bg-primary/8 dark:bg-primary/10'
                           : 'hover:bg-zinc-50 dark:hover:bg-zinc-700/40'
@@ -978,10 +993,10 @@ const Views: pageWithLayout<pageProps> = ({
                             applySavedView(v);
                           }
                         }}
-                        className='flex items-center gap-2.5 text-left w-full px-2 py-1.5 min-w-0'
+                        className='flex w-full min-w-0 items-center gap-2 px-2.5 py-2 text-left lg:gap-2.5 lg:px-2 lg:py-1.5'
                       >
                         <span
-                          className='w-6 h-6 rounded-md flex items-center justify-center flex-shrink-0 text-zinc-800'
+                          className='flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-zinc-800'
                           style={{ background: v.color || '#e5e7eb' }}
                         >
                           {v.icon ? (
@@ -993,7 +1008,7 @@ const Views: pageWithLayout<pageProps> = ({
                           )}
                         </span>
                         <span
-                          className={`text-sm truncate font-medium ${
+                          className={`max-w-[9rem] truncate text-sm font-medium whitespace-nowrap ${
                             selectedViewId === v.id
                               ? 'text-primary'
                               : 'text-zinc-700 dark:text-zinc-300'
@@ -1010,10 +1025,10 @@ const Views: pageWithLayout<pageProps> = ({
                             setViewToDelete(v.id);
                             setShowDeleteModal(true);
                           }}
-                          className='opacity-0 group-hover:opacity-100 p-1 mr-1 rounded-md text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-200 dark:hover:bg-zinc-600 transition flex-shrink-0'
+                          className='mr-1 hidden shrink-0 rounded-md p-1 text-zinc-400 opacity-0 transition group-hover:opacity-100 hover:bg-zinc-200 hover:text-zinc-700 lg:block dark:hover:bg-zinc-600 dark:hover:text-zinc-200'
                           title='Delete View'
                         >
-                          <IconX className='w-3 h-3' />
+                          <IconX className='h-3 w-3' />
                         </button>
                       )}
                     </div>
@@ -1027,7 +1042,7 @@ const Views: pageWithLayout<pageProps> = ({
         <div className='min-w-0 flex-1'>
           {mainPanelMode === 'table' && (
             <ViewsPanel className='relative z-10 mb-4 overflow-visible p-4'>
-              <div className='flex flex-col md:flex-row gap-3 relative z-20'>
+              <div className='relative z-20 flex flex-col gap-3 sm:flex-row'>
                 <div className='flex gap-2'>
                   <Popover className='relative z-20'>
                     {({ open }) => (
@@ -1383,7 +1398,7 @@ const Views: pageWithLayout<pageProps> = ({
               </div>
             </ViewsPanel>
           ) : (
-            <ViewsPanel className='p-3 sm:p-4'>
+            <ViewsPanel className='p-3 sm:p-4 lg:min-h-[28rem]'>
               <StaffOrgChart
                 workspaceId={String(router.query.id)}
                 nodes={orgChartData?.nodes ?? []}
