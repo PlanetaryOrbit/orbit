@@ -1383,7 +1383,7 @@ const Views: pageWithLayout<pageProps> = ({
               </div>
             </ViewsPanel>
           ) : (
-            <ViewsPanel className='p-4 sm:p-6'>
+            <ViewsPanel className='p-3 sm:p-4'>
               <StaffOrgChart
                 workspaceId={String(router.query.id)}
                 nodes={orgChartData?.nodes ?? []}

@@ -214,10 +214,9 @@ const ExternalServicesImpl: FC<ExternalServicesProps> = ({
   ];
 
   const inputClass = clsx(
-    'w-full rounded-xl border px-3 py-2.5 text-sm transition-colors',
-    'border-zinc-200 bg-zinc-50 text-zinc-900 dark:border-zinc-600 dark:bg-zinc-950/50 dark:text-white',
-    'placeholder-zinc-400 focus:border-[color:rgb(var(--group-theme))] focus:ring-2 focus:ring-[color:rgb(var(--group-theme)/0.25)]',
-    'disabled:cursor-not-allowed disabled:opacity-50',
+    'w-full rounded-xl border-0 bg-zinc-100 px-3 py-2.5 text-sm text-zinc-900 outline-none transition',
+    'placeholder:text-zinc-400 focus:ring-2 focus:ring-primary/30',
+    'disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white/5 dark:text-white dark:placeholder:text-zinc-500',
   );
 
   const showRankLimit = rankingProvider === 'opencloudranking' || rankingProvider === 'rankgun';

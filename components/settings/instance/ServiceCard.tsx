@@ -21,11 +21,11 @@ export function ServiceCard({
   return (
     <div
       className={clsx(
-        'flex h-full flex-col overflow-hidden rounded-2xl border border-zinc-200/90 bg-white shadow-sm dark:border-zinc-700/80 dark:bg-zinc-900/40',
+        'flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-[0_1px_3px_0_rgb(0,0,0,0.06),0_1px_2px_-1px_rgb(0,0,0,0.04)] dark:bg-zinc-900/70 dark:shadow-zinc-950/30',
         className,
       )}
     >
-      <div className='border-b border-zinc-100 bg-gradient-to-br from-zinc-50/90 to-white px-4 py-4 dark:border-zinc-800/80 dark:from-zinc-800/40 dark:to-zinc-900/50 sm:px-5'>
+      <div className='px-4 pt-4 pb-1 sm:px-5 sm:pt-5'>
         <div className='flex gap-3'>
           <div className='flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[color:rgb(var(--group-theme)/0.12)] text-[color:rgb(var(--group-theme))]'>
             <Icon
@@ -49,11 +49,7 @@ export function ServiceCard({
 
       <div className='flex flex-1 flex-col gap-4 p-4 sm:p-5'>{children}</div>
 
-      {footer ? (
-        <div className='mt-auto border-t border-zinc-100 bg-zinc-50/40 px-4 py-3 dark:border-zinc-800/80 dark:bg-zinc-950/20 sm:px-5'>
-          {footer}
-        </div>
-      ) : null}
+      {footer ? <div className='mt-auto px-4 pb-4 sm:px-5 sm:pb-5'>{footer}</div> : null}
     </div>
   );
 }
@@ -68,7 +64,7 @@ export function ServiceToggle({
   label: string;
 }) {
   return (
-    <div className='flex items-center justify-between gap-4 rounded-xl border border-zinc-200/80 bg-white px-3 py-2.5 dark:border-zinc-700/60 dark:bg-zinc-950/30'>
+    <div className='flex items-center justify-between gap-4 rounded-xl bg-zinc-50/80 px-3 py-2.5 dark:bg-white/5'>
       <span className='min-w-0 flex-1 text-sm text-zinc-600 dark:text-zinc-300'>{label}</span>
       <button
         type='button'

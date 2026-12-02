@@ -125,25 +125,23 @@ const Button: FC<Props> = (props) => {
   return (
     <div className='space-y-5'>
       <div className='rounded-2xl bg-white p-4 shadow-[0_1px_3px_0_rgb(0,0,0,0.06),0_1px_2px_-1px_rgb(0,0,0,0.04)] sm:p-5 dark:bg-zinc-900/70 dark:shadow-zinc-950/30 space-y-4'>
-        <div className='flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between'>
-          <div>
+        <div className='space-y-4'>
+          <div className='min-w-0'>
             <h3 className='text-sm font-semibold text-zinc-900 dark:text-zinc-100'>Users</h3>
-            <p className='mt-0.5 text-sm text-zinc-500 dark:text-zinc-400'>
+            <p className='mt-0.5 max-w-2xl text-sm text-zinc-500 dark:text-zinc-400'>
               Invite by Roblox username and assign roles per section below.
             </p>
           </div>
           <FormProvider {...userForm}>
-            <div className='flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-3 w-full lg:w-auto lg:min-w-[min(100%,20rem)]'>
-              <div className='relative flex-1 min-w-0'>
+            <div className='flex flex-col gap-2 sm:flex-row sm:items-start'>
+              <div className='relative min-w-0 flex-1'>
                 <input
                   {...userForm.register('username')}
                   placeholder='Roblox username'
                   autoComplete='off'
                   className={clsx(
-                    'w-full px-3 py-2 text-sm rounded-lg border bg-white dark:bg-zinc-800 text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 shadow-sm focus:ring-2 focus:ring-primary/30 focus:border-primary transition focus-visible:outline-none',
-                    userForm.formState.errors.username
-                      ? 'border-red-500'
-                      : 'border-zinc-200 dark:border-zinc-600',
+                    'w-full rounded-xl border-0 bg-zinc-100 px-3 py-2 text-sm text-zinc-900 outline-none transition placeholder:text-zinc-400 focus:ring-2 focus:ring-primary/30 dark:bg-white/5 dark:text-white dark:placeholder:text-zinc-500',
+                    userForm.formState.errors.username && 'ring-2 ring-red-500/70',
                   )}
                 />
                 {userForm.formState.errors.username && (
@@ -155,7 +153,7 @@ const Button: FC<Props> = (props) => {
               <button
                 type='button'
                 onClick={addUser}
-                className='inline-flex items-center justify-center px-4 py-2 text-sm font-medium rounded-lg text-white bg-primary hover:bg-primary/90 transition-colors whitespace-nowrap shadow-sm'
+                className='inline-flex items-center justify-center rounded-xl bg-primary px-3.5 py-2 text-sm font-medium whitespace-nowrap text-white transition-colors hover:bg-primary/90'
               >
                 <IconPlus
                   size={16}
@@ -168,7 +166,7 @@ const Button: FC<Props> = (props) => {
         </div>
 
         <div className='relative'>
-          <div className='absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none'>
+          <div className='pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3'>
             <IconSearch
               size={16}
               className='text-zinc-400'
@@ -182,7 +180,7 @@ const Button: FC<Props> = (props) => {
               setSearchQuery(e.target.value);
               setCurrentPages({});
             }}
-            className='w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-600 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 shadow-sm focus:ring-2 focus:ring-primary/30 focus:border-primary transition focus-visible:outline-none'
+            className='w-full rounded-xl border-0 bg-zinc-100 py-2 pr-3 pl-9 text-sm text-zinc-900 outline-none transition placeholder:text-zinc-400 focus:ring-2 focus:ring-primary/30 dark:bg-white/5 dark:text-white dark:placeholder:text-zinc-500'
           />
         </div>
       </div>
@@ -238,25 +236,25 @@ const Button: FC<Props> = (props) => {
                           {searchQuery ? 'No users match your search' : 'No users in this role'}
                         </p>
                       ) : (
-                        <div className='space-y-2 pt-3'>
+                        <div className='space-y-1.5 pt-2'>
                           {roleUsers.map((user: any) => (
                             <div
                               key={user.userid}
-                              className='flex flex-col gap-3 rounded-xl border border-zinc-200/70 bg-zinc-50/50 p-3.5 sm:flex-row sm:items-center sm:justify-between dark:border-zinc-700/60 dark:bg-zinc-900/35 overflow-visible'
+                              className='flex flex-col gap-3 overflow-visible rounded-xl bg-zinc-50/80 px-3 py-3 sm:flex-row sm:items-center sm:justify-between dark:bg-white/5'
                             >
                               <div className='flex min-w-0 items-center gap-3'>
                                 <img
                                   src={user.thumbnail}
                                   alt={user.displayName}
-                                  className='h-10 w-10 shrink-0 rounded-full ring-2 ring-white dark:ring-zinc-800'
+                                  className='h-9 w-9 shrink-0 rounded-full object-cover'
                                 />
                                 <div className='min-w-0 flex-1'>
                                   <div className='flex flex-wrap items-center gap-2'>
-                                    <p className='text-sm font-medium text-zinc-900 dark:text-white'>
+                                    <p className='truncate text-sm font-medium text-zinc-900 dark:text-white'>
                                       {user.displayName}
                                     </p>
                                     {user.workspaceMemberships?.[0]?.isAdmin && (
-                                      <span className='inline-flex items-center rounded-md border border-zinc-200 bg-white px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-zinc-600 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-300'>
+                                      <span className='inline-flex items-center rounded-md bg-zinc-200/70 px-1.5 py-0.5 text-[10px] font-medium tracking-wide text-zinc-600 uppercase dark:bg-white/10 dark:text-zinc-300'>
                                         Admin
                                       </span>
                                     )}
@@ -271,10 +269,10 @@ const Button: FC<Props> = (props) => {
                                   value={user.roles[0].id}
                                   onChange={(value) => updateRole(user.userid, value)}
                                 >
-                                  <div className='relative min-w-0 flex-1 sm:flex-initial sm:min-w-[12.5rem]'>
+                                  <div className='relative min-w-0 flex-1 sm:min-w-[11rem] sm:flex-initial'>
                                     <Listbox.Button
                                       title={user.roles[0].name}
-                                      className='relative w-full py-2 pl-3 pr-9 text-left text-sm bg-white dark:bg-zinc-800 dark:text-white rounded-lg border border-zinc-200 dark:border-zinc-600 shadow-sm cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/30'
+                                      className='relative w-full cursor-pointer rounded-xl bg-white py-2 pr-9 pl-3 text-left text-sm text-zinc-900 outline-none transition focus:ring-2 focus:ring-primary/30 dark:bg-zinc-950/40 dark:text-white'
                                     >
                                       <span className='block truncate'>{user.roles[0].name}</span>
                                       <span className='pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2'>
@@ -287,7 +285,7 @@ const Button: FC<Props> = (props) => {
                                       leaveFrom='opacity-100'
                                       leaveTo='opacity-0'
                                     >
-                                      <Listbox.Options className='absolute z-20 mt-1 max-h-60 min-w-full overflow-auto rounded-lg bg-white py-1 text-sm shadow-lg ring-1 ring-zinc-950/10 focus:outline-none dark:bg-zinc-800 dark:ring-white/10 sm:min-w-[12.5rem]'>
+                                      <Listbox.Options className='absolute z-20 mt-1 max-h-60 min-w-full overflow-auto rounded-xl bg-white py-1 text-sm shadow-lg ring-1 ring-zinc-950/5 focus:outline-none dark:bg-zinc-900 dark:ring-white/10 sm:min-w-[11rem]'>
                                         {workspace.roles
                                           .filter((role) => !role.isOwnerRole)
                                           .map((role) => (
@@ -296,7 +294,7 @@ const Button: FC<Props> = (props) => {
                                               value={role.id}
                                               className={({ active }) =>
                                                 clsx(
-                                                  'relative cursor-pointer select-none py-2 pl-10 pr-4',
+                                                  'relative cursor-pointer py-2 pr-4 pl-10 select-none',
                                                   active
                                                     ? 'bg-primary/10 text-primary'
                                                     : 'text-zinc-900 dark:text-zinc-100',
@@ -310,7 +308,7 @@ const Button: FC<Props> = (props) => {
                                                   </span>
                                                   {selected ? (
                                                     <span className='absolute inset-y-0 left-0 flex items-center pl-3 text-primary'>
-                                                      <IconCheck className='w-5 h-5' />
+                                                      <IconCheck className='h-5 w-5' />
                                                     </span>
                                                   ) : null}
                                                 </>
@@ -334,10 +332,10 @@ const Button: FC<Props> = (props) => {
                                       : 'Remove from workspace'
                                   }
                                   className={clsx(
-                                    'inline-flex items-center justify-center gap-1 rounded-lg border px-2.5 py-2 text-sm font-medium transition-colors whitespace-nowrap sm:px-3',
+                                    'inline-flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-sm font-medium whitespace-nowrap transition-colors sm:px-3',
                                     user.workspaceMemberships?.[0]?.isAdmin
-                                      ? 'cursor-not-allowed border-zinc-200 text-zinc-400 opacity-60 dark:border-zinc-700'
-                                      : 'border-red-200 text-red-700 hover:bg-red-50 dark:border-red-500/30 dark:text-red-400 dark:hover:bg-red-500/10',
+                                      ? 'cursor-not-allowed text-zinc-400 opacity-50'
+                                      : 'bg-red-500/10 text-red-600 hover:bg-red-500/15 dark:text-red-400',
                                   )}
                                 >
                                   <IconCircleMinus
@@ -351,12 +349,12 @@ const Button: FC<Props> = (props) => {
                           ))}
 
                           {totalPages > 1 && (
-                            <div className='flex items-center justify-between pt-4 border-t border-gray-200 dark:border-zinc-700 mt-4'>
+                            <div className='mt-3 flex items-center justify-between pt-3'>
                               <p className='text-sm text-zinc-500 dark:text-zinc-400'>
                                 Showing {(currentPage - 1) * USERS_PER_PAGE + 1}-
                                 {Math.min(currentPage * USERS_PER_PAGE, total)} of {total} users
                               </p>
-                              <div className='flex items-center space-x-2'>
+                              <div className='flex items-center gap-1'>
                                 <button
                                   onClick={(e) => {
                                     e.stopPropagation();
@@ -364,15 +362,15 @@ const Button: FC<Props> = (props) => {
                                   }}
                                   disabled={currentPage === 1}
                                   className={clsx(
-                                    'p-1.5 rounded-md transition-colors',
+                                    'rounded-lg p-1.5 transition-colors',
                                     currentPage === 1
-                                      ? 'text-zinc-300 dark:text-zinc-600 cursor-not-allowed'
-                                      : 'text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700',
+                                      ? 'cursor-not-allowed text-zinc-300 dark:text-zinc-600'
+                                      : 'text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-white/5',
                                   )}
                                 >
                                   <IconChevronLeft size={18} />
                                 </button>
-                                <span className='text-sm text-zinc-600 dark:text-zinc-300'>
+                                <span className='px-1 text-sm text-zinc-600 dark:text-zinc-300'>
                                   Page {currentPage} of {totalPages}
                                 </span>
                                 <button
@@ -382,10 +380,10 @@ const Button: FC<Props> = (props) => {
                                   }}
                                   disabled={currentPage === totalPages}
                                   className={clsx(
-                                    'p-1.5 rounded-md transition-colors',
+                                    'rounded-lg p-1.5 transition-colors',
                                     currentPage === totalPages
-                                      ? 'text-zinc-300 dark:text-zinc-600 cursor-not-allowed'
-                                      : 'text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700',
+                                      ? 'cursor-not-allowed text-zinc-300 dark:text-zinc-600'
+                                      : 'text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-white/5',
                                   )}
                                 >
                                   <IconChevronRight size={18} />
@@ -439,15 +437,15 @@ const Button: FC<Props> = (props) => {
               leaveFrom='opacity-100 scale-100'
               leaveTo='opacity-0 scale-95'
             >
-              <Dialog.Panel className='mx-auto max-w-md rounded-lg bg-white dark:bg-zinc-800 p-6 shadow-xl'>
+              <Dialog.Panel className='mx-auto max-w-md rounded-2xl bg-white p-6 shadow-2xl dark:bg-zinc-900'>
                 <div className='flex items-start'>
-                  <div className='flex-shrink-0'>
+                  <div className='shrink-0'>
                     <IconAlertCircle className='h-6 w-6 text-red-500' />
                   </div>
                   <div className='ml-3 w-0 flex-1'>
                     <Dialog.Title
                       as='h3'
-                      className='text-lg font-medium text-zinc-900 dark:text-white'
+                      className='text-lg font-semibold text-zinc-900 dark:text-white'
                     >
                       Remove User
                     </Dialog.Title>
@@ -460,17 +458,17 @@ const Button: FC<Props> = (props) => {
                   </div>
                 </div>
 
-                <div className='mt-6 flex gap-3'>
+                <div className='mt-6 flex gap-2'>
                   <button
                     type='button'
-                    className='flex-1 px-4 py-2 border border-gray-300 dark:border-zinc-600 text-zinc-700 dark:text-zinc-300 rounded-lg hover:bg-zinc-50 dark:hover:bg-zinc-700'
+                    className='flex-1 rounded-xl bg-zinc-100 px-4 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-200/80 dark:bg-white/5 dark:text-zinc-200 dark:hover:bg-white/10'
                     onClick={() => setShowRemoveModal(false)}
                   >
                     Cancel
                   </button>
                   <button
                     type='button'
-                    className='flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700'
+                    className='flex-1 rounded-xl bg-red-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-700'
                     onClick={async () => {
                       if (userToRemove) {
                         await removeUser(userToRemove);

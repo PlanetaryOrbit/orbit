@@ -5,6 +5,7 @@ import { useRouter } from 'next/router';
 import { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 
+import { inputClass, secondaryButtonClass } from '../instance/fieldStyles';
 import { ServiceCard, ServiceToggle } from '../instance/ServiceCard';
 
 function DiscordAuditLogging({ title = 'Discord Logging' }: { title?: string }) {
@@ -114,14 +115,14 @@ function DiscordAuditLogging({ title = 'Discord Logging' }: { title?: string }) 
               value={webhookUrl}
               onChange={(e) => setWebhookUrl(e.target.value)}
               placeholder='https://discord.com/api/webhooks/…'
-              className='w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-sm text-zinc-900 transition-colors focus:border-[color:rgb(var(--group-theme))] focus:ring-2 focus:ring-[color:rgb(var(--group-theme)/0.25)] dark:border-zinc-600 dark:bg-zinc-950/50 dark:text-white'
+              className={inputClass}
             />
           </div>
           <button
             type='button'
             onClick={handleTest}
             disabled={testing || !webhookUrl}
-            className='rounded-lg bg-zinc-200 px-3 py-2 text-sm font-medium text-zinc-900 transition hover:bg-zinc-300 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-zinc-700 dark:text-white dark:hover:bg-zinc-600'
+            className={secondaryButtonClass}
           >
             {testing ? 'Sending…' : 'Send test'}
           </button>

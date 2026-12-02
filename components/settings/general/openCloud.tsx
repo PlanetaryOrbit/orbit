@@ -190,7 +190,7 @@ function OpenCloud({ title = 'Open Cloud' }: { title?: string }) {
                   placeholder='Open Cloud API key'
                   autoComplete='off'
                   spellCheck={false}
-                  className='w-full rounded-xl border border-zinc-200 bg-zinc-50 py-2.5 pl-3 pr-11 text-sm text-zinc-900 transition-colors focus:border-[color:rgb(var(--group-theme))] focus:ring-2 focus:ring-[color:rgb(var(--group-theme)/0.25)] dark:border-zinc-600 dark:bg-zinc-950/50 dark:text-white'
+                  className='w-full rounded-xl border-0 bg-zinc-100 py-2.5 pl-3 pr-11 text-sm text-zinc-900 outline-none transition placeholder:text-zinc-400 focus:ring-2 focus:ring-primary/30 dark:bg-white/5 dark:text-white dark:placeholder:text-zinc-500'
                 />
                 <button
                   type='button'
@@ -227,7 +227,7 @@ function OpenCloud({ title = 'Open Cloud' }: { title?: string }) {
                     testedKey.current = null;
                     setShowApiKey(false);
                   }}
-                  className='shrink-0 self-start rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm font-medium text-zinc-800 transition hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700'
+                  className='shrink-0 self-start rounded-xl bg-zinc-100 px-3 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-200/80 dark:bg-white/5 dark:text-zinc-200 dark:hover:bg-white/10'
                 >
                   Replace key
                 </button>
@@ -239,7 +239,7 @@ function OpenCloud({ title = 'Open Cloud' }: { title?: string }) {
               type='button'
               onClick={handleTest}
               disabled={testing || loading || !canTest}
-              className='rounded-lg bg-zinc-200 px-3 py-2 text-sm font-medium text-zinc-900 transition hover:bg-zinc-300 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-zinc-700 dark:text-white dark:hover:bg-zinc-600'
+              className='rounded-xl bg-zinc-100 px-3 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-200/80 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white/5 dark:text-zinc-200 dark:hover:bg-white/10'
             >
               {testing ? 'Testing…' : 'Test key'}
             </button>

@@ -530,19 +530,19 @@ const RolesManager: FC<Props> = ({ roles, setRoles, grouproles }) => {
   return (
     <div className='mt-6 space-y-5'>
       <div className='rounded-2xl bg-white p-4 shadow-[0_1px_3px_0_rgb(0,0,0,0.06),0_1px_2px_-1px_rgb(0,0,0,0.04)] sm:p-5 dark:bg-zinc-900/70 dark:shadow-zinc-950/30'>
-        <div className='flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between'>
-          <div>
+        <div className='space-y-4'>
+          <div className='min-w-0'>
             <h3 className='text-sm font-semibold text-zinc-900 dark:text-zinc-100'>Roles</h3>
-            <p className='mt-0.5 text-sm text-zinc-500 dark:text-zinc-400'>
+            <p className='mt-0.5 max-w-2xl text-sm text-zinc-500 dark:text-zinc-400'>
               Create roles, pick a color, control what each role can access, and drag to reorder.
             </p>
           </div>
-          <div className='flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-2 shrink-0'>
+          <div className='flex flex-wrap gap-2'>
             <button
               type='button'
               onClick={newRole}
               disabled={syncing || syncingMembers || clearing}
-              className='inline-flex items-center justify-center px-4 py-2 text-sm font-medium rounded-xl text-white bg-primary hover:bg-primary/90 transition-colors whitespace-nowrap w-full sm:w-auto disabled:opacity-50'
+              className='inline-flex items-center justify-center rounded-xl bg-primary px-3.5 py-2 text-sm font-medium whitespace-nowrap text-white transition-colors hover:bg-primary/90 disabled:opacity-50'
             >
               <IconPlus
                 size={16}
@@ -554,7 +554,7 @@ const RolesManager: FC<Props> = ({ roles, setRoles, grouproles }) => {
               type='button'
               onClick={() => setSyncModalOpen(true)}
               disabled={syncing || syncingMembers || clearing}
-              className='inline-flex items-center justify-center px-4 py-2 text-sm font-medium rounded-xl bg-zinc-100 text-zinc-700 hover:bg-zinc-200/80 dark:bg-white/5 dark:text-zinc-200 dark:hover:bg-white/10 transition-colors whitespace-nowrap w-full sm:w-auto disabled:opacity-50'
+              className='inline-flex items-center justify-center rounded-xl bg-zinc-100 px-3.5 py-2 text-sm font-medium whitespace-nowrap text-zinc-700 transition-colors hover:bg-zinc-200/80 disabled:opacity-50 dark:bg-white/5 dark:text-zinc-200 dark:hover:bg-white/10'
             >
               {syncing ? (
                 <IconLoader2
@@ -573,7 +573,7 @@ const RolesManager: FC<Props> = ({ roles, setRoles, grouproles }) => {
               type='button'
               onClick={() => setMembersModalOpen(true)}
               disabled={syncing || syncingMembers || clearing}
-              className='inline-flex items-center justify-center px-4 py-2 text-sm font-medium rounded-xl bg-zinc-100 text-zinc-700 hover:bg-zinc-200/80 dark:bg-white/5 dark:text-zinc-200 dark:hover:bg-white/10 transition-colors whitespace-nowrap w-full sm:w-auto disabled:opacity-50'
+              className='inline-flex items-center justify-center rounded-xl bg-zinc-100 px-3.5 py-2 text-sm font-medium whitespace-nowrap text-zinc-700 transition-colors hover:bg-zinc-200/80 disabled:opacity-50 dark:bg-white/5 dark:text-zinc-200 dark:hover:bg-white/10'
             >
               {syncingMembers ? (
                 <IconLoader2
@@ -592,7 +592,7 @@ const RolesManager: FC<Props> = ({ roles, setRoles, grouproles }) => {
               type='button'
               onClick={() => setClearModalOpen(true)}
               disabled={syncing || syncingMembers || clearing}
-              className='inline-flex items-center justify-center px-4 py-2 text-sm font-medium rounded-xl bg-zinc-100 text-red-600 hover:bg-red-50 dark:bg-white/5 dark:text-red-400 dark:hover:bg-red-500/10 transition-colors whitespace-nowrap w-full sm:w-auto disabled:opacity-50'
+              className='inline-flex items-center justify-center rounded-xl bg-zinc-100 px-3.5 py-2 text-sm font-medium whitespace-nowrap text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50 dark:bg-white/5 dark:text-red-400 dark:hover:bg-red-500/10'
             >
               <IconEraser
                 size={16}

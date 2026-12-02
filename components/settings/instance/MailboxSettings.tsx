@@ -3,7 +3,7 @@
 import { IconCheck, IconCopy } from '@tabler/icons-react';
 import { useState, useSyncExternalStore } from 'react';
 
-import { hintClass, inputClass, labelClass } from './fieldStyles';
+import { hintClass, inputClass, labelClass, secondaryButtonClass } from './fieldStyles';
 
 const subscribeToNothing = () => () => undefined;
 
@@ -46,7 +46,7 @@ export default function MailboxSettings({
   };
 
   return (
-    <div className='space-y-4 border-t border-zinc-100 pt-5 dark:border-zinc-800'>
+    <div className='space-y-4 pt-1'>
       <div>
         <h4 className='text-sm font-semibold text-zinc-900 dark:text-white'>Member mailboxes</h4>
         <p className='mt-1 text-xs text-zinc-500 dark:text-zinc-400'>
@@ -101,7 +101,7 @@ export default function MailboxSettings({
               <button
                 type='button'
                 onClick={() => void copyWebhookUrl()}
-                className='inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm font-medium text-zinc-700 transition-colors hover:border-primary/40 hover:text-primary dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:border-primary/50'
+                className={secondaryButtonClass}
               >
                 {copied ? (
                   <IconCheck

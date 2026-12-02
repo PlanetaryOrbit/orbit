@@ -9,6 +9,7 @@ import { useRouter } from 'next/router';
 import { useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 
+import { inputClass, secondaryButtonClass } from '../instance/fieldStyles';
 import { ServiceCard, ServiceToggle } from '../instance/ServiceCard';
 
 const messageVariables = [
@@ -188,7 +189,7 @@ function DiscordMilestones({ title = 'Discord Milestones' }: { title?: string })
                   value={webhookUrl}
                   onChange={(e) => setWebhookUrl(e.target.value)}
                   placeholder='https://discord.com/api/webhooks/…'
-                  className='w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-sm text-zinc-900 transition-colors focus:border-[color:rgb(var(--group-theme))] focus:ring-2 focus:ring-[color:rgb(var(--group-theme)/0.25)] dark:border-zinc-600 dark:bg-zinc-950/50 dark:text-white'
+                  className={inputClass}
                 />
               </div>
 
@@ -196,13 +197,13 @@ function DiscordMilestones({ title = 'Discord Milestones' }: { title?: string })
                 type='button'
                 onClick={handleTest}
                 disabled={testing || !webhookUrl}
-                className='rounded-lg bg-zinc-200 px-3 py-2 text-sm font-medium text-zinc-900 transition hover:bg-zinc-300 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-zinc-700 dark:text-white dark:hover:bg-zinc-600'
+                className={secondaryButtonClass}
               >
                 {testing ? 'Sending…' : 'Send test'}
               </button>
             </div>
 
-            <div className='border-t border-zinc-200 pt-5 dark:border-zinc-800'>
+            <div className='pt-1'>
               <div className='mb-2 flex items-center justify-between gap-3'>
                 <div>
                   <label
@@ -220,7 +221,7 @@ function DiscordMilestones({ title = 'Discord Milestones' }: { title?: string })
                 <button
                   type='button'
                   onClick={resetMessage}
-                  className='inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100'
+                  className='inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-zinc-100'
                 >
                   <IconRefresh className='h-3.5 w-3.5' />
                   Reset
@@ -233,7 +234,7 @@ function DiscordMilestones({ title = 'Discord Milestones' }: { title?: string })
                 onChange={(e) => setMessage(e.target.value)}
                 rows={4}
                 maxLength={2000}
-                className='w-full resize-y rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5 font-mono text-sm text-zinc-900 transition-colors focus:border-[color:rgb(var(--group-theme))] focus:ring-2 focus:ring-[color:rgb(var(--group-theme)/0.25)] dark:border-zinc-600 dark:bg-zinc-950/50 dark:text-white'
+                className={`${inputClass} resize-y font-mono`}
               />
 
               <div className='mt-1 flex justify-end text-xs text-zinc-400'>
@@ -252,7 +253,7 @@ function DiscordMilestones({ title = 'Discord Milestones' }: { title?: string })
                     key={item.variable}
                     type='button'
                     onClick={() => setMessage((current) => `${current}${item.variable}`)}
-                    className='rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-left transition hover:border-zinc-300 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950/50 dark:hover:border-zinc-700 dark:hover:bg-zinc-900'
+                    className='rounded-xl bg-zinc-50/80 px-3 py-2 text-left transition hover:bg-zinc-100 dark:bg-white/5 dark:hover:bg-white/10'
                   >
                     <code className='text-xs font-medium text-zinc-900 dark:text-zinc-100'>
                       {item.variable}
@@ -269,11 +270,11 @@ function DiscordMilestones({ title = 'Discord Milestones' }: { title?: string })
             <div>
               <p className='mb-2 text-xs font-medium text-zinc-500 dark:text-zinc-400'>Preview</p>
 
-              <div className='rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-900 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100'>
+              <div className='rounded-xl bg-zinc-50/80 px-4 py-3 text-sm text-zinc-900 dark:bg-white/5 dark:text-zinc-100'>
                 {preview}
               </div>
-              <p class='text-xxs text-zinc-500'>
-                <small>Data is not accurate to current member count</small>
+              <p className='mt-1.5 text-[11px] text-zinc-500'>
+                Data is not accurate to current member count
               </p>
             </div>
           </>
