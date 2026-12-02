@@ -22,6 +22,11 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
     return res.status(400).json({ success: false, error: 'Invalid workspace ID' });
   }
 
+  const actorId = BigInt((req as { auth?: { userId?: number } }).auth?.userId ?? 0);
+  if (!actorId) {
+    return res.status(401).json({ success: false, error: 'Unauthorized' });
+  }
+
   try {
     const roles = await prisma.$transaction(async (tx) => {
       const existing = await tx.role.findMany({
@@ -46,21 +51,69 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
         where: { workspaceGroupId: workspaceId, isOwnerRole: false },
       });
 
+      const keepUserIds = new Set<bigint>([actorId]);
+      const admins = await tx.workspaceMember.findMany({
+        where: { workspaceGroupId: workspaceId, isAdmin: true },
+        select: { userId: true },
+      });
+      for (const admin of admins) keepUserIds.add(admin.userId);
+
+      const owners = await tx.user.findMany({
+        where: { isOwner: true },
+        select: { userid: true },
+      });
+      for (const owner of owners) keepUserIds.add(owner.userid);
+
       await tx.workspaceMember.deleteMany({
-        where: { workspaceGroupId: workspaceId, isAdmin: false },
+        where: {
+          workspaceGroupId: workspaceId,
+          isAdmin: false,
+          userId: { notIn: [...keepUserIds] },
+        },
       });
 
-      const remaining = await tx.role.count({ where: { workspaceGroupId: workspaceId } });
-      if (remaining === 0) {
-        await tx.role.create({
+      for (const userId of keepUserIds) {
+        await tx.workspaceMember.upsert({
+          where: {
+            workspaceGroupId_userId: { workspaceGroupId: workspaceId, userId },
+          },
+          update: { isAdmin: true },
+          create: {
+            workspaceGroupId: workspaceId,
+            userId,
+            isAdmin: true,
+            joinDate: new Date(),
+          },
+        });
+      }
+
+      let staffRole = await tx.role.findFirst({
+        where: { workspaceGroupId: workspaceId },
+        orderBy: { position: 'asc' },
+      });
+
+      if (!staffRole) {
+        staffRole = await tx.role.create({
           data: {
             workspaceGroupId: workspaceId,
             name: 'Staff',
-            permissions: [],
+            permissions: ['admin'],
             groupRoles: [],
             position: 0,
             isOwnerRole: false,
           },
+        });
+      } else if (!staffRole.permissions.includes('admin')) {
+        staffRole = await tx.role.update({
+          where: { id: staffRole.id },
+          data: { permissions: [...staffRole.permissions, 'admin'] },
+        });
+      }
+
+      for (const userId of keepUserIds) {
+        await tx.user.update({
+          where: { userid: userId },
+          data: { roles: { connect: { id: staffRole.id } } },
         });
       }
 
@@ -72,14 +125,10 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
 
     invalidateWorkspacePermissions(workspaceId);
     await cache.del(`workspace:${workspaceId}:roles`);
+    await cache.del(`user:${actorId}:profile`);
 
     try {
-      await logAudit(
-        workspaceId,
-        (req as { auth?: { userId?: number } }).auth?.userId || null,
-        'settings.roles.clear',
-        'all roles',
-      );
+      await logAudit(workspaceId, Number(actorId), 'settings.roles.clear', 'all roles');
     } catch {}
 
     return res.json({

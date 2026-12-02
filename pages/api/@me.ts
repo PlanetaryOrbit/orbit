@@ -118,10 +118,21 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
               workspaceGroupId: true,
             },
           },
+
+          workspaceMemberships: {
+            select: {
+              workspaceGroupId: true,
+            },
+          },
         },
       });
 
-      const ids = [...new Set(dbuser?.roles.map((role) => role.workspaceGroupId) ?? [])];
+      const ids = [
+        ...new Set([
+          ...(dbuser?.roles.map((role) => role.workspaceGroupId) ?? []),
+          ...(dbuser?.workspaceMemberships.map((membership) => membership.workspaceGroupId) ?? []),
+        ]),
+      ];
 
       const workspaceRows = ids.length
         ? await prisma.workspace.findMany({
