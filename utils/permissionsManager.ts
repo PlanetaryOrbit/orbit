@@ -783,7 +783,6 @@ export async function checkGroupRoles(groupID: number) {
       ).map((member) => Number(member.userId)),
     );
 
-
     console.log(
       `[update-group] Loaded ${usersWithRoles.length} users and ${allRoleMembers.length} role memberships from DB`,
     );
@@ -1004,6 +1003,127 @@ export async function checkGroupRoles(groupID: number) {
     });
     throw err;
   }
+}
+
+export async function syncGroupMembers(groupID: number): Promise<{
+  added: number;
+  updated: number;
+  checked: number;
+}> {
+  if (!Number.isSafeInteger(groupID) || groupID <= 0) {
+    throw new Error(`Invalid groupID: ${groupID}`);
+  }
+
+  const roles = await prisma.role.findMany({
+    where: { workspaceGroupId: groupID, isOwnerRole: false },
+    include: { members: { select: { userid: true } } },
+  });
+
+  const mappedRoleIds = new Set<number>();
+  const orbitRoleByRobloxId = new Map<number, (typeof roles)[number]>();
+  for (const role of roles) {
+    for (const groupRoleId of role.groupRoles ?? []) {
+      const id = Number(groupRoleId);
+      if (!Number.isFinite(id)) continue;
+      mappedRoleIds.add(id);
+      orbitRoleByRobloxId.set(id, role);
+    }
+  }
+
+  if (mappedRoleIds.size === 0) {
+    throw new Error('No roles have Roblox ranks mapped. Map group ranks on a role first.');
+  }
+
+  const robloxRoles = await noblox.getRoles(groupID);
+  const trackedRanks = robloxRoles.filter(
+    (role) => role.rank !== 0 && mappedRoleIds.has(Number(role.id)),
+  );
+
+  if (trackedRanks.length === 0) {
+    throw new Error('Mapped Roblox ranks could not be found on this group.');
+  }
+
+  const userRoleMap = await buildGroupCache(groupID, trackedRanks);
+  let added = 0;
+  let updated = 0;
+
+  for (const [userId, { robloxRoleId, username, picture }] of userRoleMap.entries()) {
+    const workspaceRole = orbitRoleByRobloxId.get(robloxRoleId);
+    if (!workspaceRole) continue;
+
+    const existing = await prisma.user.findUnique({
+      where: { userid: BigInt(userId) },
+      include: {
+        roles: { where: { workspaceGroupId: groupID } },
+        workspaceMemberships: { where: { workspaceGroupId: groupID } },
+      },
+    });
+
+    const alreadyHasRole = existing?.roles.some((role) => role.id === workspaceRole.id);
+    const otherRoles = (existing?.roles ?? [])
+      .filter((role) => role.id !== workspaceRole.id)
+      .map((role) => ({ id: role.id }));
+
+    await prisma.user.upsert({
+      where: { userid: BigInt(userId) },
+      create: {
+        userid: BigInt(userId),
+        username: username || `User ${userId}`,
+        picture: picture || getThumbnail(userId),
+        roles: { connect: { id: workspaceRole.id } },
+      },
+      update: {
+        username: username || existing?.username || `User ${userId}`,
+        picture: picture || existing?.picture || getThumbnail(userId),
+        roles: {
+          disconnect: otherRoles,
+          connect: { id: workspaceRole.id },
+        },
+      },
+    });
+
+    await prisma.workspaceMember.upsert({
+      where: {
+        workspaceGroupId_userId: {
+          workspaceGroupId: groupID,
+          userId: BigInt(userId),
+        },
+      },
+      update: {},
+      create: {
+        workspaceGroupId: groupID,
+        userId: BigInt(userId),
+        joinDate: new Date(),
+      },
+    });
+
+    await prisma.rank.upsert({
+      where: {
+        userId_workspaceGroupId: {
+          userId: BigInt(userId),
+          workspaceGroupId: groupID,
+        },
+      },
+      update: { rankId: BigInt(robloxRoleId) },
+      create: {
+        userId: BigInt(userId),
+        workspaceGroupId: groupID,
+        rankId: BigInt(robloxRoleId),
+      },
+    });
+
+    if (!existing) added += 1;
+    else if (!alreadyHasRole || otherRoles.length > 0) updated += 1;
+  }
+
+  invalidateWorkspacePermissions(groupID);
+
+  await prisma.workspace.update({
+    where: { groupId: groupID },
+    data: { lastSynced: new Date(), lastSyncedSuccessful: true },
+  });
+
+  return { added, updated, checked: userRoleMap.size };
 }
 
 export async function checkSpecificUser(userID: number | bigint) {

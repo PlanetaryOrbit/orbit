@@ -10,6 +10,7 @@ import {
   IconRefresh,
   IconTrash,
   IconEraser,
+  IconUsers,
   IconGripVertical,
   IconLoader2,
 } from '@tabler/icons-react';
@@ -116,8 +117,10 @@ const AutoSaveContent = ({
 
 const RolesManager: FC<Props> = ({ roles, setRoles, grouproles }) => {
   const [syncModalOpen, setSyncModalOpen] = React.useState(false);
+  const [membersModalOpen, setMembersModalOpen] = React.useState(false);
   const [clearModalOpen, setClearModalOpen] = React.useState(false);
   const [syncing, setSyncing] = React.useState(false);
+  const [syncingMembers, setSyncingMembers] = React.useState(false);
   const [clearing, setClearing] = React.useState(false);
   const [workspace] = useRecoilState(workspacestate);
   const router = useRouter();
@@ -448,6 +451,39 @@ const RolesManager: FC<Props> = ({ roles, setRoles, grouproles }) => {
     }
   };
 
+  const syncMembers = async () => {
+    setSyncingMembers(true);
+    try {
+      const keyres = await axios.get(
+        `/api/workspace/${workspace.groupId}/settings/general/roblox/key`,
+      );
+
+      if (!keyres.data.success) {
+        throw new Error('An error occurred while checking your API key');
+      }
+
+      const { enabled, keySet } = keyres.data.value;
+      if (!enabled) throw new Error('Open Cloud API key is not configured');
+      if (!keySet) throw new Error('Open Cloud API key cannot be empty.');
+
+      const { data } = await axios.post(
+        `/api/workspace/${workspace.groupId}/settings/roles/syncmembers`,
+      );
+
+      if (!data.success) throw new Error(data.error || 'Failed to sync members');
+
+      setMembersModalOpen(false);
+      toast.success(
+        `Members synced · ${data.added ?? 0} added · ${data.updated ?? 0} updated · ${data.checked ?? 0} checked`,
+      );
+      router.reload();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error || err?.message || 'Error syncing members');
+    } finally {
+      setSyncingMembers(false);
+    }
+  };
+
   const clearRoles = async () => {
     setClearing(true);
     try {
@@ -505,7 +541,7 @@ const RolesManager: FC<Props> = ({ roles, setRoles, grouproles }) => {
             <button
               type='button'
               onClick={newRole}
-              disabled={syncing || clearing}
+              disabled={syncing || syncingMembers || clearing}
               className='inline-flex items-center justify-center px-4 py-2 text-sm font-medium rounded-xl text-white bg-primary hover:bg-primary/90 transition-colors whitespace-nowrap w-full sm:w-auto disabled:opacity-50'
             >
               <IconPlus
@@ -517,7 +553,7 @@ const RolesManager: FC<Props> = ({ roles, setRoles, grouproles }) => {
             <button
               type='button'
               onClick={() => setSyncModalOpen(true)}
-              disabled={syncing || clearing}
+              disabled={syncing || syncingMembers || clearing}
               className='inline-flex items-center justify-center px-4 py-2 text-sm font-medium rounded-xl bg-zinc-100 text-zinc-700 hover:bg-zinc-200/80 dark:bg-white/5 dark:text-zinc-200 dark:hover:bg-white/10 transition-colors whitespace-nowrap w-full sm:w-auto disabled:opacity-50'
             >
               {syncing ? (
@@ -535,8 +571,27 @@ const RolesManager: FC<Props> = ({ roles, setRoles, grouproles }) => {
             </button>
             <button
               type='button'
+              onClick={() => setMembersModalOpen(true)}
+              disabled={syncing || syncingMembers || clearing}
+              className='inline-flex items-center justify-center px-4 py-2 text-sm font-medium rounded-xl bg-zinc-100 text-zinc-700 hover:bg-zinc-200/80 dark:bg-white/5 dark:text-zinc-200 dark:hover:bg-white/10 transition-colors whitespace-nowrap w-full sm:w-auto disabled:opacity-50'
+            >
+              {syncingMembers ? (
+                <IconLoader2
+                  size={16}
+                  className='mr-1.5 shrink-0 animate-spin'
+                />
+              ) : (
+                <IconUsers
+                  size={16}
+                  className='mr-1.5 shrink-0'
+                />
+              )}
+              Sync Members
+            </button>
+            <button
+              type='button'
               onClick={() => setClearModalOpen(true)}
-              disabled={syncing || clearing}
+              disabled={syncing || syncingMembers || clearing}
               className='inline-flex items-center justify-center px-4 py-2 text-sm font-medium rounded-xl bg-zinc-100 text-red-600 hover:bg-red-50 dark:bg-white/5 dark:text-red-400 dark:hover:bg-red-500/10 transition-colors whitespace-nowrap w-full sm:w-auto disabled:opacity-50'
             >
               <IconEraser
@@ -988,6 +1043,52 @@ const RolesManager: FC<Props> = ({ roles, setRoles, grouproles }) => {
       </div>
 
       <Dialog
+        open={membersModalOpen}
+        onClose={() => {
+          if (!syncingMembers) setMembersModalOpen(false);
+        }}
+        className='relative z-50'
+      >
+        <div
+          className='fixed inset-0 bg-black/40 backdrop-blur-sm'
+          aria-hidden='true'
+        />
+        <div className='fixed inset-0 flex items-center justify-center p-4'>
+          <Dialog.Panel className='w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl dark:bg-zinc-900'>
+            <Dialog.Title className='text-lg font-semibold text-zinc-900 dark:text-white'>
+              Sync members from Roblox?
+            </Dialog.Title>
+            <Dialog.Description className='mt-2 text-sm leading-6 text-zinc-500 dark:text-zinc-400'>
+              Looks up people in the Roblox ranks mapped to your Orbit roles and adds anyone who is
+              missing. Existing role names, colors, and permissions stay as they are. People already
+              on the wrong role are moved to the mapped one.
+            </Dialog.Description>
+            <div className='mt-5 rounded-xl bg-zinc-100 p-3 text-sm text-zinc-600 dark:bg-white/5 dark:text-zinc-300'>
+              Only ranks checked under Group-synced roles are imported.
+            </div>
+            <div className='mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end'>
+              <button
+                type='button'
+                disabled={syncingMembers}
+                onClick={() => setMembersModalOpen(false)}
+                className='rounded-xl bg-zinc-100 px-4 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-200/80 disabled:opacity-50 dark:bg-white/5 dark:text-zinc-200 dark:hover:bg-white/10'
+              >
+                Cancel
+              </button>
+              <button
+                type='button'
+                disabled={syncingMembers}
+                onClick={syncMembers}
+                className='rounded-xl bg-primary px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50'
+              >
+                {syncingMembers ? 'Syncing…' : 'Sync members'}
+              </button>
+            </div>
+          </Dialog.Panel>
+        </div>
+      </Dialog>
+
+      <Dialog
         open={clearModalOpen}
         onClose={() => {
           if (!clearing) setClearModalOpen(false);
@@ -1013,7 +1114,7 @@ const RolesManager: FC<Props> = ({ roles, setRoles, grouproles }) => {
             <div className='mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end'>
               <button
                 type='button'
-                disabled={clearing}
+                disabled={clearing || syncingMembers}
                 onClick={() => setClearModalOpen(false)}
                 className='rounded-xl bg-zinc-100 px-4 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-200/80 disabled:opacity-50 dark:bg-white/5 dark:text-zinc-200 dark:hover:bg-white/10'
               >
@@ -1063,7 +1164,7 @@ const RolesManager: FC<Props> = ({ roles, setRoles, grouproles }) => {
             <div className='mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end'>
               <button
                 type='button'
-                disabled={syncing}
+                disabled={syncing || syncingMembers}
                 onClick={() => setSyncModalOpen(false)}
                 className='rounded-xl bg-zinc-100 px-4 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-200/80 disabled:opacity-50 dark:bg-white/5 dark:text-zinc-200 dark:hover:bg-white/10'
               >
