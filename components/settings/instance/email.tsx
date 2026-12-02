@@ -40,6 +40,8 @@ type EmailConfigResponse = {
   smtpPass?: string;
   userDomain?: string;
   webhookSecret?: string;
+  envMailboxDomain?: boolean;
+  envMailboxWebhookSecret?: boolean;
   activeProvider?: string;
   activeSource?: string;
   error?: string;
@@ -54,6 +56,8 @@ const EmailSettings = forwardRef<EmailSettingsHandle, EmailSettingsProps>(
     const [envFallback, setEnvFallback] = useState(false);
     const [envProvider, setEnvProvider] = useState("");
     const [envManaged, setEnvManaged] = useState(false);
+    const [envMailboxDomain, setEnvMailboxDomain] = useState(false);
+    const [envMailboxWebhookSecret, setEnvMailboxWebhookSecret] = useState(false);
     const [provider, setProvider] = useState("");
     const [from, setFrom] = useState("");
     const [postboundKey, setPostboundKey] = useState("");
@@ -115,6 +119,8 @@ const EmailSettings = forwardRef<EmailSettingsHandle, EmailSettingsProps>(
       setEnvFallback(Boolean(data.envFallback));
       setEnvProvider(data.envProvider ?? "");
       setEnvManaged(Boolean(data.envManaged));
+      setEnvMailboxDomain(Boolean(data.envMailboxDomain));
+      setEnvMailboxWebhookSecret(Boolean(data.envMailboxWebhookSecret));
       setProvider(data.provider ?? "");
       setFrom(data.from ?? "");
       setPostboundKey(data.postboundKey ?? "");
@@ -164,28 +170,32 @@ const EmailSettings = forwardRef<EmailSettingsHandle, EmailSettingsProps>(
     }, [load]);
 
     useEffect(() => {
-      onLockedChange?.(envManaged);
-    }, [envManaged, onLockedChange]);
+      onLockedChange?.(envManaged && envMailboxDomain && envMailboxWebhookSecret);
+    }, [envManaged, envMailboxDomain, envMailboxWebhookSecret, onLockedChange]);
 
     const save = useCallback(async (): Promise<boolean> => {
-      if (envManaged) return true;
+      if (envManaged && envMailboxDomain && envMailboxWebhookSecret) return true;
       setSaving(true);
       try {
         const response = await fetch("/api/admin/email-config", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            provider,
-            from,
-            postboundKey,
-            smtpHost,
-            smtpPort,
-            smtpSecure,
-            smtpUser,
-            smtpPass,
-            userDomain,
-            webhookSecret,
-          }),
+          body: JSON.stringify(
+            envManaged
+              ? { userDomain, webhookSecret, mailboxOnly: true }
+              : {
+                  provider,
+                  from,
+                  postboundKey,
+                  smtpHost,
+                  smtpPort,
+                  smtpSecure,
+                  smtpUser,
+                  smtpPass,
+                  userDomain,
+                  webhookSecret,
+                },
+          ),
         });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || "Failed to save");
@@ -201,6 +211,9 @@ const EmailSettings = forwardRef<EmailSettingsHandle, EmailSettingsProps>(
         setSaving(false);
       }
     }, [
+      envManaged,
+      envMailboxDomain,
+      envMailboxWebhookSecret,
       provider,
       from,
       postboundKey,
@@ -410,7 +423,8 @@ const EmailSettings = forwardRef<EmailSettingsHandle, EmailSettingsProps>(
           <MailboxSettings
             domain={userDomain}
             webhookSecret={webhookSecret}
-            disabled={locked}
+            domainDisabled={loading || envMailboxDomain}
+            webhookSecretDisabled={loading || envMailboxWebhookSecret}
             onDomainChange={setUserDomain}
             onWebhookSecretChange={setWebhookSecret}
           />

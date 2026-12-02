@@ -14,7 +14,8 @@ const COPIED_RESET_MS = 1500;
 interface MailboxSettingsProps {
   domain: string;
   webhookSecret: string;
-  disabled: boolean;
+  domainDisabled: boolean;
+  webhookSecretDisabled: boolean;
   onDomainChange: (value: string) => void;
   onWebhookSecretChange: (value: string) => void;
 }
@@ -22,7 +23,8 @@ interface MailboxSettingsProps {
 export default function MailboxSettings({
   domain,
   webhookSecret,
-  disabled,
+  domainDisabled,
+  webhookSecretDisabled,
   onDomainChange,
   onWebhookSecretChange,
 }: MailboxSettingsProps) {
@@ -63,7 +65,7 @@ export default function MailboxSettings({
           value={domain}
           onChange={(event) => onDomainChange(event.target.value)}
           placeholder='mail.your-domain.com'
-          disabled={disabled}
+          disabled={domainDisabled}
           className={inputClass}
         />
         <p className={hintClass}>
@@ -82,7 +84,7 @@ export default function MailboxSettings({
               onChange={(event) => onWebhookSecretChange(event.target.value)}
               autoComplete='off'
               placeholder={savedSecret ? 'Saved — type to replace' : 'whsec_…'}
-              disabled={disabled}
+              disabled={webhookSecretDisabled}
               className={inputClass}
             />
           </div>

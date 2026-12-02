@@ -4,6 +4,7 @@ import prisma from '@/utils/database';
 import { EMAIL_CONFIG_KEYS, getEmailConfig, invalidateEmailConfigCache } from '@/utils/email';
 import { normalizeDomain } from '@/utils/mailbox/address';
 import { invalidateMailboxConfigCache } from '@/utils/mailbox/config';
+import type { Prisma } from '@prisma/client';
 import type { NextApiResponse } from 'next';
 
 const REDACTED_SECRET = '••••••••';
@@ -31,6 +32,37 @@ function envManaged(): boolean {
     process.env.USER_EMAIL_DOMAIN ||
     process.env.PB_WEBHOOK_SECRET,
   );
+}
+
+function envMailboxDomain(): boolean {
+  return Boolean(process.env.USER_EMAIL_DOMAIN);
+}
+
+function envMailboxWebhookSecret(): boolean {
+  return Boolean(process.env.PB_WEBHOOK_SECRET);
+}
+
+async function saveConfigRows(updates: { key: string; value: Prisma.InputJsonValue }[]) {
+  await Promise.all(
+    updates
+      .filter(({ value }) => typeof value !== 'string' || value.trim() !== REDACTED_SECRET)
+      .map(({ key, value }) =>
+        prisma.instanceConfig.upsert({
+          where: { key },
+          update: { value, updatedAt: new Date() },
+          create: { key, value, updatedAt: new Date() },
+        }),
+      ),
+  );
+
+  invalidateEmailConfigCache();
+  invalidateMailboxConfigCache();
+}
+
+function parseMailboxDomain(userDomain: unknown): string | null {
+  const hasDomain = typeof userDomain === 'string' && userDomain.trim() !== '';
+  if (!hasDomain) return '';
+  return normalizeDomain(userDomain);
 }
 
 function envPayload() {
@@ -112,6 +144,8 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
           ? map.emailUserDomain
           : env.userDomain,
       webhookSecret: map.emailPbWebhookSecret ? REDACTED_SECRET : env.webhookSecret,
+      envMailboxDomain: envMailboxDomain(),
+      envMailboxWebhookSecret: envMailboxWebhookSecret(),
       activeProvider: active.provider,
       activeFrom: active.from,
       activeSource: active.source,
@@ -119,14 +153,6 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
   }
 
   if (req.method === 'POST') {
-    if (envManaged()) {
-      return res.status(403).json({
-        success: false,
-        error: 'Cannot modify email settings when environment variables are set',
-        envManaged: true,
-      });
-    }
-
     const {
       provider,
       from,
@@ -138,7 +164,47 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
       smtpPass,
       userDomain,
       webhookSecret,
+      mailboxOnly,
     } = req.body ?? {};
+
+    const domain = parseMailboxDomain(userDomain);
+    if (domain === null) {
+      return res.status(400).json({ success: false, error: 'The mailbox domain is not valid' });
+    }
+
+    if (envManaged() || mailboxOnly === true) {
+      if (envMailboxDomain() && envMailboxWebhookSecret()) {
+        return res.status(403).json({
+          success: false,
+          error: 'Cannot modify mailbox settings when environment variables are set',
+          envManaged: true,
+        });
+      }
+
+      const updates: { key: string; value: Prisma.InputJsonValue }[] = [];
+      if (!envMailboxDomain()) {
+        updates.push({ key: 'emailUserDomain', value: domain });
+      }
+      if (!envMailboxWebhookSecret() && typeof webhookSecret === 'string') {
+        updates.push({ key: 'emailPbWebhookSecret', value: webhookSecret.trim() });
+      }
+
+      if (updates.length === 0) {
+        return res.status(403).json({
+          success: false,
+          error: 'Cannot modify mailbox settings when environment variables are set',
+          envManaged: true,
+        });
+      }
+
+      try {
+        await saveConfigRows(updates);
+        return res.json({ success: true });
+      } catch (error) {
+        console.error('Failed to save mailbox config:', error);
+        return res.status(500).json({ success: false, error: 'Failed to save email settings' });
+      }
+    }
 
     if (provider !== '' && provider !== 'postbound' && provider !== 'smtp') {
       return res.status(400).json({ success: false, error: 'Choose a valid provider' });
@@ -148,12 +214,6 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
       return res.status(400).json({ success: false, error: 'The sender address is not valid' });
     }
 
-    const hasDomain = typeof userDomain === 'string' && userDomain.trim() !== '';
-    const domain = hasDomain ? normalizeDomain(userDomain) : '';
-    if (domain === null) {
-      return res.status(400).json({ success: false, error: 'The mailbox domain is not valid' });
-    }
-
     const port = Number.parseInt(String(smtpPort ?? ''), 10);
 
     const updates = [
@@ -161,7 +221,10 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
       { key: 'emailFrom', value: typeof from === 'string' ? from.trim() : '' },
       { key: 'emailPbApiKey', value: typeof postboundKey === 'string' ? postboundKey.trim() : '' },
       { key: 'emailSmtpHost', value: typeof smtpHost === 'string' ? smtpHost.trim() : '' },
-      { key: 'emailSmtpPort', value: Number.isFinite(port) && port > 0 ? port : null },
+      {
+        key: 'emailSmtpPort',
+        value: Number.isFinite(port) && port > 0 ? port : ('' as Prisma.InputJsonValue),
+      },
       { key: 'emailSmtpSecure', value: smtpSecure === true },
       { key: 'emailSmtpUser', value: typeof smtpUser === 'string' ? smtpUser.trim() : '' },
       { key: 'emailSmtpPass', value: typeof smtpPass === 'string' ? smtpPass : '' },
@@ -173,21 +236,7 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
     ];
 
     try {
-      await Promise.all(
-        updates
-          .filter(({ value }) => typeof value !== 'string' || value.trim() !== REDACTED_SECRET)
-          .map(({ key, value }) =>
-            prisma.instanceConfig.upsert({
-              where: { key },
-              update: { value, updatedAt: new Date() },
-              create: { key, value, updatedAt: new Date() },
-            }),
-          ),
-      );
-
-      invalidateEmailConfigCache();
-      invalidateMailboxConfigCache();
-
+      await saveConfigRows(updates);
       return res.json({ success: true });
     } catch (error) {
       console.error('Failed to save email config:', error);
