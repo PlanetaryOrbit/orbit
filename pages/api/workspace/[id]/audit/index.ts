@@ -54,7 +54,7 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
     search ?? 'none',
   ].join(':');
 
-  const cached = await cache.get(cacheKey);
+  const cached = await cache.get<Data>(cacheKey);
 
   if (cached) {
     return res.status(200).json(cached);
@@ -76,7 +76,7 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
     const userIds = [
       ...new Set(
         rows
-          .map((r) => r.userId)
+          .map((r: any) => r.userId)
           .filter(Boolean)
           .map(Number),
       ),
@@ -88,7 +88,7 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
       const users = await prisma.user.findMany({
         where: {
           userid: {
-            in: userIds.map(BigInt),
+            in: userIds.map((id) => BigInt(id as string | number | bigint | boolean)),
           },
         },
         select: {
@@ -100,7 +100,7 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
       userMap = new Map(users.map((u) => [String(u.userid), u.username ?? String(u.userid)]));
     }
 
-    const enrichedRows = rows.map((r) => ({
+    const enrichedRows = rows.map((r: any) => ({
       id: r.id,
       action: r.action,
       createdAt: r.createdAt,

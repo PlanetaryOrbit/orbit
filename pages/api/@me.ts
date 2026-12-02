@@ -153,8 +153,8 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
 
       const workspaces = workspaceRows.map((workspace) => ({
         groupId: workspace.groupId,
-        groupThumbnail: workspace.groupLogo,
-        groupName: workspace.customName ?? workspace.groupName,
+        groupThumbnail: workspace.groupLogo ?? '',
+        groupName: workspace.customName ?? workspace.groupName ?? '',
       }));
 
       const result: Data = {

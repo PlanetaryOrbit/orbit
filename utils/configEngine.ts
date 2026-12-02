@@ -8,9 +8,7 @@ function cacheKey(groupid: number, key: string) {
   return `config:${groupid}:${key}`;
 }
 
-/** @returns {Promise<object>} */
-
-export async function getConfig(key: string, groupid: number) {
+export async function getConfig(key: string, groupid: number): Promise<any> {
   return cache.swr(
     cacheKey(groupid, key),
     async () => {

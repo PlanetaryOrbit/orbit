@@ -2,7 +2,6 @@ import prisma from '@/utils/database';
 import { sendEmail } from '@/utils/email';
 import { getCanonicalOrigin } from '@/utils/origin';
 
-
 type Recipient = { email: string; username: string };
 
 function formatDate(value: Date | string | null | undefined): string {
@@ -37,7 +36,10 @@ async function workspaceName(groupId: number): Promise<string> {
   return workspace?.customName || workspace?.groupName || `Workspace ${groupId}`;
 }
 
-async function deliver(userId: bigint | number, build: (to: Recipient) => Promise<void>): Promise<void> {
+async function deliver(
+  userId: bigint | number,
+  build: (to: Recipient) => Promise<void>,
+): Promise<void> {
   try {
     const to = await recipientFor(userId);
     if (!to) return;
@@ -129,22 +131,21 @@ export async function sendWelcomeEmail(userId: bigint | number): Promise<void> {
   });
 }
 
-export async function sendPasswordResetCode(
-  userId: bigint | number,
-  code: string,
-): Promise<void> {
+export async function sendPasswordResetCode(userId: bigint | number, code: string): Promise<void> {
   await deliver(userId, async ({ email, username }) => {
     await sendEmail({
       to: email,
       username,
       subject: 'Your password reset code',
       title: 'Password reset requested',
-      mainText: 'Use this code to verify it is you. If you did not request a reset, ignore this email.',
+      mainText:
+        'Use this code to verify it is you. If you did not request a reset, ignore this email.',
       items: [
         { label: 'Reset code', value: code },
         { label: 'Expires', value: '15 minutes' },
       ],
-      reason: "You're receiving this email because a password reset was requested for your account.",
+      reason:
+        "You're receiving this email because a password reset was requested for your account.",
     });
   });
 }
@@ -236,7 +237,8 @@ export async function sendNoticeReviewedEmail(
         { label: 'Decision', value: notice.approved ? 'Approved' : 'Rejected' },
         { label: 'Comment', value: notice.reviewComment || 'None' },
       ],
-      reason: "You're receiving this email because a leave of absence for your account was reviewed.",
+      reason:
+        "You're receiving this email because a leave of absence for your account was reviewed.",
     });
   });
 }
@@ -265,7 +267,11 @@ export async function sendNoticeEndedEmail(
 
 export async function sendRankChangedEmail(
   userId: bigint | number,
-  details: { workspaceGroupId: number; previousRoleName?: string | null; newRoleName?: string | null },
+  details: {
+    workspaceGroupId: number;
+    previousRoleName?: string | null;
+    newRoleName?: string | null;
+  },
 ): Promise<void> {
   const name = await workspaceName(details.workspaceGroupId);
 

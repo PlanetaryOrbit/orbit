@@ -25,7 +25,14 @@ import {
 import { useOAuthConfig } from '@/hooks/useOAuthConfig';
 import { loginState, type LoginState } from '@/state';
 import { Dialog, Transition } from '@headlessui/react';
-import { IconAdjustments, IconLink, IconMail, IconShield, IconUser, IconX } from '@tabler/icons-react';
+import {
+  IconAdjustments,
+  IconLink,
+  IconMail,
+  IconShield,
+  IconUser,
+  IconX,
+} from '@tabler/icons-react';
 import axios from 'axios';
 import clsx from 'clsx';
 import type { NextPage } from 'next';

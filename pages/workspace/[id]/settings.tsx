@@ -203,7 +203,7 @@ const SECTIONS = {
       .map(([key, Component]) => ({
         key,
         component: Component,
-        title: Component.title,
+        title: (Component as any).title,
       })),
   },
   activity: {
@@ -215,7 +215,7 @@ const SECTIONS = {
       .map(([key, Component]) => ({
         key,
         component: Component,
-        title: Component.title,
+        title: (Component as any).title,
       })),
   },
   features: {
@@ -227,7 +227,7 @@ const SECTIONS = {
       .map(([key, Component]) => ({
         key,
         component: Component,
-        title: Component.title,
+        title: (Component as any).title,
       })),
   },
   api: {
@@ -237,7 +237,7 @@ const SECTIONS = {
     components: Object.entries(Api).map(([key, Component]) => ({
       key,
       component: Component,
-      title: Component.title,
+      title: (Component as any).title,
     })),
   },
   permissions: {
@@ -259,7 +259,7 @@ const SECTIONS = {
     components: Object.entries(Instance).map(([key, Component]) => ({
       key,
       component: Component,
-      title: Component.title,
+      title: (Component as any).title,
     })),
   },
   integration: {
@@ -269,7 +269,7 @@ const SECTIONS = {
     components: Object.entries(Integrations).map(([key, Component]) => ({
       key,
       component: Component,
-      title: Component.title,
+      title: (Component as any).title,
     })),
   },
   other: {
@@ -281,7 +281,7 @@ const SECTIONS = {
       .map(([key, Component]) => ({
         key,
         component: Component,
-        title: Component.title,
+        title: (Component as any).title,
       })),
   },
 };

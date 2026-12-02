@@ -1,10 +1,11 @@
+import crypto from 'node:crypto';
+
 import { AuthenticatedRequest, withAuth } from '@/lib/withAuth';
 import { validateCsrf } from '@/utils/csrf';
 import prisma from '@/utils/database';
 import { getEmailConfig, isEmailConfigured } from '@/utils/email';
 import { sendEmailVerificationCode, sendWelcomeEmail } from '@/utils/emailEvents';
 import { checkRateLimit, sendRateLimitExceeded } from '@/utils/rateLimit';
-import crypto from 'node:crypto';
 import type { NextApiResponse } from 'next';
 
 const CODE_TTL_MS = 15 * 60 * 1000;

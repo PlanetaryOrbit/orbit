@@ -443,5 +443,6 @@ const EmailSettings = forwardRef<EmailSettingsHandle, EmailSettingsProps>(
 );
 
 EmailSettings.displayName = 'EmailSettings';
+(EmailSettings as any).title = 'Email';
 
 export default EmailSettings;
