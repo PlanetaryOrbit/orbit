@@ -87,7 +87,7 @@ export default function AccountMenu({ onOpenSessions }: AccountMenuProps) {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -4, scale: 0.98 }}
                 transition={{ type: 'spring', stiffness: 440, damping: 32, mass: 0.7 }}
-                className='absolute right-0 z-50 mt-2 w-72 origin-top-right rounded-2xl bg-white p-1.5 shadow-xl shadow-zinc-950/10 ring-1 ring-zinc-950/5 focus:outline-none dark:bg-zinc-900 dark:shadow-black/40 dark:ring-white/10'
+                className='absolute right-0 z-50 mt-2 w-72 origin-top-right rounded-2xl bg-white p-1.5 shadow-[0_8px_30px_rgb(0,0,0,0.08)] focus:outline-none dark:bg-zinc-900 dark:shadow-zinc-950/50'
               >
                 <div className='flex items-center gap-3 px-3 py-3'>
                   <Avatar

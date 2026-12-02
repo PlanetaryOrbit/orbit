@@ -40,7 +40,7 @@ import {
   IconUserCheck,
   IconEdit,
   IconExternalLink,
-  IconBolt,
+  IconScale,
   IconAlertTriangle,
   IconMinus,
 } from '@tabler/icons-react';
@@ -1170,7 +1170,7 @@ function ManageAllyInner(props: AllyPageProps & { ally: any }) {
         <div className='space-y-4'>
           <AlliancesPanel className='p-5 sm:p-6'>
             <AlliancesSectionBar
-              icon={IconBolt}
+              icon={IconScale}
               title='Standing & termination'
               subtitle='Track strikes and schedule an end date with a recorded reason'
             />
@@ -1218,33 +1218,29 @@ function ManageAllyInner(props: AllyPageProps & { ally: any }) {
             )}
 
             <div>
-              <div className='flex flex-wrap items-center gap-2'>
+              <div className='flex flex-wrap items-center gap-2.5'>
                 {Array.from({ length: allianceMaxStrikes }, (_, i) => {
                   const filled = i < strikesCount;
                   const isCritical = strikesCount >= allianceMaxStrikes;
                   const isWarning = !isCritical && strikesCount / allianceMaxStrikes >= 0.6;
                   return (
-                    <div
+                    <span
                       key={i}
-                      className={`flex h-9 w-9 items-center justify-center rounded-xl transition-all ${
+                      aria-hidden
+                      className={`h-2.5 w-2.5 rounded-full transition-colors ${
                         filled
                           ? isCritical
-                            ? 'bg-red-500/15 text-red-500 dark:bg-red-500/20 dark:text-red-400'
+                            ? 'bg-red-500'
                             : isWarning
-                              ? 'bg-amber-500/15 text-amber-500 dark:bg-amber-500/20 dark:text-amber-400'
-                              : 'bg-primary/15 text-primary'
-                          : 'bg-zinc-100 text-zinc-300 dark:bg-zinc-800 dark:text-zinc-600'
+                              ? 'bg-amber-500'
+                              : 'bg-primary'
+                          : 'bg-zinc-200 dark:bg-white/15'
                       }`}
-                    >
-                      <IconBolt
-                        className='h-4 w-4'
-                        stroke={2}
-                      />
-                    </div>
+                    />
                   );
                 })}
                 <span
-                  className={`ml-1 inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-semibold ${
+                  className={`ml-0.5 inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-semibold ${
                     strikesCount === 0
                       ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
                       : strikesCount >= allianceMaxStrikes
@@ -1292,7 +1288,7 @@ function ManageAllyInner(props: AllyPageProps & { ally: any }) {
                   }}
                   className={`${alliancePrimaryButtonClass} disabled:opacity-40`}
                 >
-                  <IconBolt
+                  <IconPlus
                     className='h-4 w-4'
                     stroke={2}
                   />{' '}

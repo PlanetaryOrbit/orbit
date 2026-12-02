@@ -1,3 +1,4 @@
+import { useMailSummary } from '@/hooks/useMailSummary';
 import { loginState, workspacestate } from '@/state';
 import { highResGroupLogo } from '@/utils/groupLogo';
 import { Menu, Listbox } from '@headlessui/react';
@@ -33,6 +34,7 @@ import {
   IconChevronRight,
   IconArrowUp,
   IconUserCog,
+  IconMail,
 } from '@tabler/icons-react';
 import axios from 'axios';
 import clsx from 'clsx';
@@ -166,6 +168,7 @@ const Sidebar: NextPage<SidebarProps> = ({ isCollapsed, setIsCollapsed }) => {
   const [login, setLogin] = useRecoilState(loginState);
   const [workspace, setWorkspace] = useRecoilState(workspacestate);
   const { theme, setTheme, resolvedTheme } = useTheme();
+  const mail = useMailSummary();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [docsEnabled, setDocsEnabled] = useState(false);
   const [alliesEnabled, setAlliesEnabled] = useState(false);
@@ -716,51 +719,70 @@ const Sidebar: NextPage<SidebarProps> = ({ isCollapsed, setIsCollapsed }) => {
                     </>
                   )}
                 </Menu.Button>
-                <Menu.Items className='absolute bottom-full left-0 mb-2 z-50 w-56 bg-white dark:bg-zinc-900 rounded-2xl shadow-xl shadow-zinc-200/60 dark:shadow-zinc-950/60 border border-zinc-200/60 dark:border-zinc-800/80 overflow-hidden focus:outline-none'>
-                  <div className='px-3 pt-3 pb-2.5'>
-                    <div className='flex items-center gap-2.5'>
-                      <img
-                        src={login?.thumbnail || '/placeholder.svg'}
-                        alt=''
-                        className='w-9 h-9 rounded-xl object-cover shrink-0 ring-2 ring-zinc-100 dark:ring-zinc-800'
-                      />
-                      <div className='flex-1 min-w-0'>
-                        <p className='text-sm font-semibold text-zinc-900 dark:text-white truncate leading-tight'>
-                          {login?.displayname}
-                        </p>
-                        <p className='text-[11px] text-zinc-400 dark:text-zinc-500 truncate leading-tight'>
-                          @{login?.username}
-                        </p>
-                      </div>
+                <Menu.Items className='absolute bottom-full left-0 z-50 mb-2 w-60 origin-bottom rounded-2xl bg-white p-1.5 shadow-[0_8px_30px_rgb(0,0,0,0.08)] focus:outline-none dark:bg-zinc-900 dark:shadow-zinc-950/50'>
+                  <div className='flex items-center gap-3 px-2.5 py-2.5'>
+                    <img
+                      src={login?.thumbnail || '/placeholder.svg'}
+                      alt=''
+                      className='h-9 w-9 shrink-0 rounded-full object-cover'
+                    />
+                    <div className='min-w-0 flex-1'>
+                      <p className='truncate text-sm font-semibold leading-tight text-zinc-900 dark:text-white'>
+                        {login?.displayname}
+                      </p>
+                      <p className='truncate text-[11px] leading-tight text-zinc-400 dark:text-zinc-500'>
+                        @{login?.username}
+                      </p>
                     </div>
                   </div>
 
-                  <div className='mx-3 mb-1.5 h-px bg-zinc-100 dark:bg-zinc-800' />
+                  <div className='space-y-0.5 px-0.5 pb-0.5'>
+                    {mail.enabled && (
+                      <Menu.Item>
+                        {({ active }) => (
+                          <button
+                            type='button'
+                            onClick={() => router.push('/mail')}
+                            className={clsx(
+                              'flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm transition-colors',
+                              active
+                                ? 'bg-zinc-100 text-zinc-900 dark:bg-white/5 dark:text-white'
+                                : 'text-zinc-700 dark:text-zinc-300',
+                            )}
+                          >
+                            <span className='flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-zinc-100 text-zinc-500 dark:bg-white/5 dark:text-zinc-400'>
+                              <IconMail
+                                className='h-3.5 w-3.5'
+                                stroke={1.75}
+                              />
+                            </span>
+                            <span className='min-w-0 flex-1'>Mail</span>
+                            {mail.unread > 0 && (
+                              <span className='rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold text-primary'>
+                                {mail.unread}
+                              </span>
+                            )}
+                          </button>
+                        )}
+                      </Menu.Item>
+                    )}
 
-                  <div className='px-1.5 pb-1.5 space-y-0.5'>
                     <Menu.Item>
                       {({ active }) => (
                         <button
                           type='button'
                           onClick={() => router.push('/settings')}
                           className={clsx(
-                            'w-full flex items-center gap-2.5 px-2.5 py-2 text-sm rounded-xl transition-colors duration-150 text-left',
+                            'flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm transition-colors',
                             active
-                              ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white'
+                              ? 'bg-zinc-100 text-zinc-900 dark:bg-white/5 dark:text-white'
                               : 'text-zinc-700 dark:text-zinc-300',
                           )}
                         >
-                          <span
-                            className={clsx(
-                              'flex items-center justify-center w-7 h-7 rounded-lg shrink-0',
-                              active
-                                ? 'bg-zinc-200/70 dark:bg-zinc-700'
-                                : 'bg-zinc-100 dark:bg-zinc-800',
-                            )}
-                          >
+                          <span className='flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-zinc-100 text-zinc-500 dark:bg-white/5 dark:text-zinc-400'>
                             <IconUserCog
-                              className='w-3.5 h-3.5'
-                              stroke={1.8}
+                              className='h-3.5 w-3.5'
+                              stroke={1.75}
                             />
                           </span>
                           Account settings
@@ -774,29 +796,22 @@ const Sidebar: NextPage<SidebarProps> = ({ isCollapsed, setIsCollapsed }) => {
                           type='button'
                           onClick={toggleTheme}
                           className={clsx(
-                            'w-full flex items-center gap-2.5 px-2.5 py-2 text-sm rounded-xl transition-colors duration-150 text-left',
+                            'flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm transition-colors',
                             active
-                              ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white'
+                              ? 'bg-zinc-100 text-zinc-900 dark:bg-white/5 dark:text-white'
                               : 'text-zinc-700 dark:text-zinc-300',
                           )}
                         >
-                          <span
-                            className={clsx(
-                              'flex items-center justify-center w-7 h-7 rounded-lg shrink-0',
-                              active
-                                ? 'bg-zinc-200/70 dark:bg-zinc-700'
-                                : 'bg-zinc-100 dark:bg-zinc-800',
-                            )}
-                          >
+                          <span className='flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-zinc-100 text-zinc-500 dark:bg-white/5 dark:text-zinc-400'>
                             {resolvedTheme === 'dark' ? (
                               <IconSun
-                                className='w-3.5 h-3.5'
-                                stroke={2}
+                                className='h-3.5 w-3.5'
+                                stroke={1.75}
                               />
                             ) : (
                               <IconMoon
-                                className='w-3.5 h-3.5'
-                                stroke={2}
+                                className='h-3.5 w-3.5'
+                                stroke={1.75}
                               />
                             )}
                           </span>
@@ -804,33 +819,21 @@ const Sidebar: NextPage<SidebarProps> = ({ isCollapsed, setIsCollapsed }) => {
                         </button>
                       )}
                     </Menu.Item>
-                  </div>
 
-                  <div className='mx-3 mb-1 h-px bg-zinc-100 dark:bg-zinc-800' />
-
-                  <div className='px-1.5 pb-2 pt-1'>
                     <Menu.Item>
                       {({ active }) => (
                         <button
                           type='button'
                           onClick={logout}
                           className={clsx(
-                            'w-full flex items-center gap-2.5 px-2.5 py-2 text-sm rounded-xl transition-colors duration-150 text-left',
-                            'text-red-600 dark:text-red-400',
-                            active && 'bg-red-50 dark:bg-red-950/40',
+                            'flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm text-red-600 transition-colors dark:text-red-400',
+                            active && 'bg-red-500/10',
                           )}
                         >
-                          <span
-                            className={clsx(
-                              'flex items-center justify-center w-7 h-7 rounded-lg shrink-0',
-                              active
-                                ? 'bg-red-100 dark:bg-red-900/40'
-                                : 'bg-red-50 dark:bg-red-950/30',
-                            )}
-                          >
+                          <span className='flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-red-500/10 text-red-500 dark:text-red-400'>
                             <IconLogout
-                              className='w-3.5 h-3.5'
-                              stroke={2}
+                              className='h-3.5 w-3.5'
+                              stroke={1.75}
                             />
                           </span>
                           Sign out
@@ -1089,15 +1092,38 @@ const Sidebar: NextPage<SidebarProps> = ({ isCollapsed, setIsCollapsed }) => {
                 Account
               </p>
               <div className='flex flex-col gap-0.5'>
+                {mail.enabled && (
+                  <button
+                    type='button'
+                    onClick={() => gotopage('/mail')}
+                    style={{ WebkitTapHighlightColor: 'transparent' }}
+                    className='flex items-center gap-3 rounded-2xl py-2 pr-3 pl-2 text-left outline-none transition-colors duration-150 select-none hover:bg-zinc-100/80 active:bg-zinc-100 dark:hover:bg-zinc-800/60 dark:active:bg-zinc-800'
+                  >
+                    <span className='flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-500 dark:bg-zinc-800/50 dark:text-zinc-400'>
+                      <IconMail
+                        className='h-5 w-5'
+                        stroke={1.5}
+                      />
+                    </span>
+                    <span className='flex-1 text-[15px] font-medium text-zinc-800 dark:text-zinc-200'>
+                      Mail
+                    </span>
+                    {mail.unread > 0 && (
+                      <span className='rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-semibold text-primary'>
+                        {mail.unread}
+                      </span>
+                    )}
+                  </button>
+                )}
                 <button
                   type='button'
                   onClick={() => gotopage('/settings')}
                   style={{ WebkitTapHighlightColor: 'transparent' }}
-                  className='flex items-center gap-3 rounded-2xl pl-2 pr-3 py-2 text-left transition-colors duration-150 select-none outline-none hover:bg-zinc-100/80 dark:hover:bg-zinc-800/60 active:bg-zinc-100 dark:active:bg-zinc-800'
+                  className='flex items-center gap-3 rounded-2xl py-2 pr-3 pl-2 text-left outline-none transition-colors duration-150 select-none hover:bg-zinc-100/80 active:bg-zinc-100 dark:hover:bg-zinc-800/60 dark:active:bg-zinc-800'
                 >
-                  <span className='flex items-center justify-center w-9 h-9 rounded-xl shrink-0 bg-zinc-100 dark:bg-zinc-800/50 text-zinc-500 dark:text-zinc-400'>
+                  <span className='flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-500 dark:bg-zinc-800/50 dark:text-zinc-400'>
                     <IconUserCog
-                      className='w-5 h-5'
+                      className='h-5 w-5'
                       stroke={1.5}
                     />
                   </span>
@@ -1109,17 +1135,17 @@ const Sidebar: NextPage<SidebarProps> = ({ isCollapsed, setIsCollapsed }) => {
                   type='button'
                   onClick={toggleTheme}
                   style={{ WebkitTapHighlightColor: 'transparent' }}
-                  className='flex items-center gap-3 rounded-2xl pl-2 pr-3 py-2 text-left transition-colors duration-150 select-none outline-none hover:bg-zinc-100/80 dark:hover:bg-zinc-800/60 active:bg-zinc-100 dark:active:bg-zinc-800'
+                  className='flex items-center gap-3 rounded-2xl py-2 pr-3 pl-2 text-left outline-none transition-colors duration-150 select-none hover:bg-zinc-100/80 active:bg-zinc-100 dark:hover:bg-zinc-800/60 dark:active:bg-zinc-800'
                 >
-                  <span className='flex items-center justify-center w-9 h-9 rounded-xl shrink-0 bg-zinc-100 dark:bg-zinc-800/50 text-zinc-500 dark:text-zinc-400'>
+                  <span className='flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-500 dark:bg-zinc-800/50 dark:text-zinc-400'>
                     {resolvedTheme === 'dark' ? (
                       <IconSun
-                        className='w-5 h-5'
+                        className='h-5 w-5'
                         stroke={1.5}
                       />
                     ) : (
                       <IconMoon
-                        className='w-5 h-5'
+                        className='h-5 w-5'
                         stroke={1.5}
                       />
                     )}
@@ -1132,11 +1158,11 @@ const Sidebar: NextPage<SidebarProps> = ({ isCollapsed, setIsCollapsed }) => {
                   type='button'
                   onClick={logout}
                   style={{ WebkitTapHighlightColor: 'transparent' }}
-                  className='flex items-center gap-3 rounded-2xl pl-2 pr-3 py-2 text-left transition-colors duration-150 select-none outline-none hover:bg-red-50/80 dark:hover:bg-red-950/30 active:bg-red-100/80 dark:active:bg-red-950/50'
+                  className='flex items-center gap-3 rounded-2xl py-2 pr-3 pl-2 text-left outline-none transition-colors duration-150 select-none hover:bg-red-50/80 active:bg-red-100/80 dark:hover:bg-red-950/30 dark:active:bg-red-950/50'
                 >
-                  <span className='flex items-center justify-center w-9 h-9 rounded-xl shrink-0 bg-red-50 dark:bg-red-950/40 text-red-500 dark:text-red-400'>
+                  <span className='flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-500/10 text-red-500 dark:text-red-400'>
                     <IconLogout
-                      className='w-5 h-5'
+                      className='h-5 w-5'
                       stroke={1.5}
                     />
                   </span>
