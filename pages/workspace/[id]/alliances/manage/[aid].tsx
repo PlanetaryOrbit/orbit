@@ -27,7 +27,6 @@ import {
 import { getConfig } from '@/utils/configEngine';
 import prisma from '@/utils/database';
 import { withPermissionCheckSsr } from '@/utils/permissionsManager';
-import randomText from '@/utils/randomText';
 import { getUsername, getThumbnail } from '@/utils/userinfoEngine';
 import { Dialog, Transition } from '@headlessui/react';
 import {
@@ -49,7 +48,7 @@ import axios from 'axios';
 import moment from 'moment';
 import { InferGetServerSidePropsType } from 'next';
 import { useRouter } from 'next/router';
-import { useState, Fragment, useMemo } from 'react';
+import { useState, Fragment } from 'react';
 import { FormProvider, SubmitHandler, useForm } from 'react-hook-form';
 import toast from 'react-hot-toast';
 import { useRecoilState } from 'recoil';
@@ -728,15 +727,14 @@ function StrikeModal({
 }
 
 function ManageAllyInner(props: AllyPageProps & { ally: any }) {
-  const { ally } = props;
   const router = useRouter();
   const { id } = router.query;
   const [login] = useRecoilState(loginState);
   const [workspace] = useRecoilState(workspacestate);
-  const text = useMemo(() => randomText(login.displayname), []);
 
   const users: any[] = (props.infoUsers as any) ?? [];
-  const visits: any[] = (props.infoVisits as any) ?? [];
+  const missingReps: any[] = (props as any).missingReps ?? [];
+  const [visitsList, setVisitsList] = useState<any[]>((props.infoVisits as any) ?? []);
 
   const canEditAllianceDetails = Boolean(props.canEditAllianceDetails);
   const canAddNotes = Boolean(props.canAddNotes);
@@ -750,20 +748,22 @@ function ManageAllyInner(props: AllyPageProps & { ally: any }) {
   const allianceMaxStrikes = normalizeAllianceMaxStrikes(
     props.allianceMaxStrikes ?? ALLIANCE_STRIKES_DEFAULT_MAX,
   );
-  const strikesCount = Number(ally.strikes ?? 0);
-  const meterFilled = Math.min(strikesCount, allianceMaxStrikes);
-  const terminationMoment = ally.terminationEffectiveDate
-    ? moment(ally.terminationEffectiveDate)
+
+  const [allyData, setAllyData] = useState(props.ally);
+  const strikesCount = Number(allyData.strikes ?? 0);
+  const terminationMoment = allyData.terminationEffectiveDate
+    ? moment(allyData.terminationEffectiveDate)
     : null;
 
-  // ---- state ----
-  const [notes, setNotes] = useState<string[]>(ally.notes || []);
+  const [notes, setNotes] = useState<string[]>(allyData.notes || []);
   const [editNotes, setEditNotes] = useState<number[]>([]);
   const [newNotes, setNewNotes] = useState<number[]>([]);
   const [isEditingInfo, setIsEditingInfo] = useState(false);
-  const [discordServer, setDiscordServer] = useState<string>(ally.discordServer || '');
-  const [theirReps, setTheirReps] = useState<string[]>(ally.theirReps || ['']);
-  const [reps, setReps] = useState<number[]>(ally.reps.map((u: any) => u.userid));
+  const [discordServer, setDiscordServer] = useState<string>(allyData.discordServer || '');
+  const [theirReps, setTheirReps] = useState<string[]>(
+    allyData.theirReps?.length ? allyData.theirReps : [''],
+  );
+  const [reps, setReps] = useState<number[]>(allyData.reps.map((u: any) => u.userid));
 
   const [termModalOpen, setTermModalOpen] = useState(false);
   const [termEffective, setTermEffective] = useState('');
@@ -792,10 +792,11 @@ function ManageAllyInner(props: AllyPageProps & { ally: any }) {
 
   const saveNotes = async () => {
     const promise = axios
-      .patch(`/api/workspace/${id}/allies/${ally.id}/notes`, { notes })
+      .patch(`/api/workspace/${id}/allies/${allyData.id}/notes`, { notes })
       .then(() => {
         setEditNotes([]);
         setNewNotes([]);
+        setAllyData((prev: any) => ({ ...prev, notes }));
       });
     toast.promise(promise, {
       loading: 'Updating notes...',
@@ -804,18 +805,43 @@ function ManageAllyInner(props: AllyPageProps & { ally: any }) {
     });
   };
 
+  const buildRepObjects = (selectedIds: number[]) => {
+    const fromUsers = users
+      .filter((u: any) => selectedIds.includes(Number(u.userid)))
+      .map((u: any) => ({
+        userid: Number(u.userid),
+        username: u.username,
+        thumbnail: u.thumbnail,
+      }));
+    const fromMissing = missingReps
+      .filter((m: any) => selectedIds.includes(Number(m.userid)))
+      .filter((m: any) => !fromUsers.some((u: any) => Number(u.userid) === Number(m.userid)))
+      .map((m: any) => ({
+        userid: Number(m.userid),
+        username: m.username,
+        thumbnail: m.thumbnail,
+      }));
+    return [...fromUsers, ...fromMissing];
+  };
+
   const saveAllianceInfo = async () => {
     const filteredTheirReps = theirReps.filter((r) => r.trim());
     const promise = Promise.all([
-      axios.post(`/api/workspace/${id}/allies/${ally.id}/update`, {
+      axios.post(`/api/workspace/${id}/allies/${allyData.id}/update`, {
         discordServer: discordServer.trim(),
         ourReps: reps,
         theirReps: filteredTheirReps,
       }),
-      axios.patch(`/api/workspace/${id}/allies/${ally.id}/reps`, { reps }),
+      axios.patch(`/api/workspace/${id}/allies/${allyData.id}/reps`, { reps }),
     ]).then(() => {
+      setAllyData((prev: any) => ({
+        ...prev,
+        discordServer: discordServer.trim() || null,
+        theirReps: filteredTheirReps,
+        reps: buildRepObjects(reps),
+      }));
+      setTheirReps(filteredTheirReps.length ? filteredTheirReps : ['']);
       setIsEditingInfo(false);
-      router.reload();
     });
     toast.promise(promise, {
       loading: 'Updating alliance information...',
@@ -836,8 +862,11 @@ function ManageAllyInner(props: AllyPageProps & { ally: any }) {
     setNotes(updated);
     setNewNotes((prev) => prev.filter((i) => i !== index).map((i) => (i > index ? i - 1 : i)));
     const promise = axios
-      .patch(`/api/workspace/${id}/allies/${ally.id}/notes`, { notes: updated })
-      .then(() => setEditNotes([]));
+      .patch(`/api/workspace/${id}/allies/${allyData.id}/notes`, { notes: updated })
+      .then(() => {
+        setEditNotes([]);
+        setAllyData((prev: any) => ({ ...prev, notes: updated }));
+      });
     toast.promise(promise, {
       loading: 'Deleting note...',
       success: 'Note deleted!',
@@ -865,10 +894,10 @@ function ManageAllyInner(props: AllyPageProps & { ally: any }) {
     if (opts?.strikeReason && clamped > strikesCount)
       payload.strikeReason = opts.strikeReason.trim();
     const req = axios
-      .patch(`/api/workspace/${id}/allies/${ally.id}/discipline`, payload)
+      .patch(`/api/workspace/${id}/allies/${allyData.id}/discipline`, payload)
       .then(() => {
+        setAllyData((prev: any) => ({ ...prev, strikes: clamped }));
         opts?.onSuccess?.();
-        router.reload();
       });
     toast.promise(req, {
       loading: 'Saving strikes…',
@@ -895,16 +924,22 @@ function ManageAllyInner(props: AllyPageProps & { ally: any }) {
   };
 
   const submitTerminationSchedule = () => {
+    const effectiveDate = new Date(termEffective).toISOString();
+    const reason = termReasonDraft.trim();
     const req = axios
-      .patch(`/api/workspace/${id}/allies/${ally.id}/discipline`, {
+      .patch(`/api/workspace/${id}/allies/${allyData.id}/discipline`, {
         termination: {
-          effectiveDate: new Date(termEffective).toISOString(),
-          reason: termReasonDraft.trim(),
+          effectiveDate,
+          reason,
         },
       })
       .then(() => {
+        setAllyData((prev: any) => ({
+          ...prev,
+          terminationEffectiveDate: effectiveDate,
+          terminationReason: reason || null,
+        }));
         setTermModalOpen(false);
-        router.reload();
       });
     toast.promise(req, {
       loading: 'Scheduling termination…',
@@ -915,8 +950,14 @@ function ManageAllyInner(props: AllyPageProps & { ally: any }) {
 
   const clearTermination = () => {
     const req = axios
-      .patch(`/api/workspace/${id}/allies/${ally.id}/discipline`, { termination: null })
-      .then(() => router.reload());
+      .patch(`/api/workspace/${id}/allies/${allyData.id}/discipline`, { termination: null })
+      .then(() => {
+        setAllyData((prev: any) => ({
+          ...prev,
+          terminationEffectiveDate: null,
+          terminationReason: null,
+        }));
+      });
     toast.promise(req, {
       loading: 'Removing schedule…',
       success: 'Termination schedule cleared',
@@ -926,19 +967,30 @@ function ManageAllyInner(props: AllyPageProps & { ally: any }) {
 
   const handleCreateVisit: SubmitHandler<VisitForm> = async ({ name, time }) => {
     const promise = axios
-      .post(`/api/workspace/${id}/allies/${ally.id}/visits`, {
+      .post(`/api/workspace/${id}/allies/${allyData.id}/visits`, {
         name,
         time,
         participants: selectedParticipants,
       })
-      .then(() => {});
+      .then(() => {
+        setVisitsList((prev) => [
+          {
+            id: `local-${Date.now()}`,
+            name,
+            time,
+            hostId: Number(login.userId),
+            hostUsername: login.username || login.displayname || 'You',
+            hostThumbnail: login.thumbnail || `/api/user/${login.userId}/avatar`,
+            participants: selectedParticipants,
+          },
+          ...prev,
+        ]);
+        setSelectedParticipants([]);
+        setCreateVisitOpen(false);
+      });
     toast.promise(promise, {
       loading: 'Creating visit...',
-      success: () => {
-        setSelectedParticipants([]);
-        router.reload();
-        return 'Visit created!';
-      },
+      success: 'Visit created!',
       error: 'Visit was not created due to an unknown error.',
     });
   };
@@ -964,33 +1016,43 @@ function ManageAllyInner(props: AllyPageProps & { ally: any }) {
   const updateVisit = async () => {
     const { name, time } = editform.getValues();
     const promise = axios
-      .patch(`/api/workspace/${id}/allies/${ally.id}/visits/${editContent.id}`, {
+      .patch(`/api/workspace/${id}/allies/${allyData.id}/visits/${editContent.id}`, {
         name,
         time,
         participants: editSelectedParticipants,
       })
-      .then(() => {});
+      .then(() => {
+        setVisitsList((prev) =>
+          prev.map((v) =>
+            v.id === editContent.id
+              ? {
+                  ...v,
+                  name,
+                  time,
+                  participants: editSelectedParticipants,
+                }
+              : v,
+          ),
+        );
+        setEditSelectedParticipants([]);
+        setEditVisitOpen(false);
+      });
     toast.promise(promise, {
       loading: 'Updating visit...',
-      success: () => {
-        setEditSelectedParticipants([]);
-        router.reload();
-        return 'Visit updated!';
-      },
+      success: 'Visit updated!',
       error: 'Visit was not updated due to an unknown error.',
     });
   };
 
   const deleteVisit = async (visitId: any) => {
     const promise = axios
-      .delete(`/api/workspace/${id}/allies/${ally.id}/visits/${visitId}`)
-      .then(() => {});
+      .delete(`/api/workspace/${id}/allies/${allyData.id}/visits/${visitId}`)
+      .then(() => {
+        setVisitsList((prev) => prev.filter((v) => v.id !== visitId));
+      });
     toast.promise(promise, {
       loading: 'Deleting visit...',
-      success: () => {
-        router.reload();
-        return 'Visit deleted!';
-      },
+      success: 'Visit deleted!',
       error: 'Visit was not deleted due to an unknown error.',
     });
   };
@@ -1056,12 +1118,12 @@ function ManageAllyInner(props: AllyPageProps & { ally: any }) {
         </div>
 
         <AlliancesPageHeader
-          title={ally.name}
-          subtitle={`Group ID ${ally.groupId}`}
+          title={allyData.name}
+          subtitle={`Group ID ${allyData.groupId}`}
           workspaceLabel={workspace.customName || workspace.groupName}
           action={
             <a
-              href={`https://www.roblox.com/groups/${ally.groupId}`}
+              href={`https://www.roblox.com/groups/${allyData.groupId}`}
               target='_blank'
               rel='noreferrer'
               className={allianceSecondaryButtonClass}
@@ -1074,23 +1136,23 @@ function ManageAllyInner(props: AllyPageProps & { ally: any }) {
 
         <div className='mb-5 flex items-center gap-4'>
           <img
-            src={ally.icon}
+            src={allyData.icon}
             alt=''
-            className='h-14 w-14 shrink-0 rounded-2xl object-cover ring-1 ring-zinc-100 dark:ring-zinc-800'
+            className='h-14 w-14 shrink-0 rounded-2xl object-cover'
           />
-          {ally.reps?.length > 0 && (
+          {allyData.reps?.length > 0 && (
             <div className='flex flex-wrap items-center gap-2'>
               <span className='text-[11px] font-medium uppercase tracking-wide text-zinc-400'>
                 Reps
               </span>
-              {ally.reps.map((rep: any) => (
+              {allyData.reps.map((rep: any) => (
                 <Tooltip
                   key={rep.userid}
                   orientation='top'
                   tooltipText={rep.username}
                 >
                   <div
-                    className={`flex h-9 w-9 items-center justify-center overflow-hidden rounded-full ring-2 ring-white dark:ring-zinc-900 ${getRandomBg(rep.userid)} ${(props as any).missingReps?.some((m: any) => Number(m.userid) === Number(rep.userid)) ? 'opacity-70 ring-amber-400' : ''}`}
+                    className={`flex h-9 w-9 items-center justify-center overflow-hidden rounded-full ring-2 ring-white dark:ring-zinc-900 ${getRandomBg(rep.userid)} ${missingReps.some((m: any) => Number(m.userid) === Number(rep.userid)) ? 'opacity-70 ring-amber-400' : ''}`}
                   >
                     <img
                       src={rep.thumbnail}
@@ -1115,7 +1177,7 @@ function ManageAllyInner(props: AllyPageProps & { ally: any }) {
 
             {terminationMoment && (
               <AlliancesFormInset
-                className={`mb-5 ${terminationMoment.isBefore(moment()) ? 'border border-red-200/80 bg-red-50/80 dark:border-red-500/35 dark:bg-red-950/25' : 'border border-amber-200/80 bg-amber-50/80 dark:border-amber-500/30 dark:bg-amber-950/20'}`}
+                className={`mb-5 ${terminationMoment.isBefore(moment()) ? 'bg-red-500/10 dark:bg-red-500/10' : 'bg-amber-500/10 dark:bg-amber-500/10'}`}
               >
                 <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
                   <div className='flex items-start gap-2.5'>
@@ -1135,9 +1197,9 @@ function ManageAllyInner(props: AllyPageProps & { ally: any }) {
                           {terminationMoment.format('MMM D, YYYY · h:mm A')}
                         </span>
                       </p>
-                      {ally.terminationReason && (
+                      {allyData.terminationReason && (
                         <p className='mt-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400'>
-                          &ldquo;{ally.terminationReason}&rdquo;
+                          &ldquo;{allyData.terminationReason}&rdquo;
                         </p>
                       )}
                     </div>
@@ -1208,7 +1270,7 @@ function ManageAllyInner(props: AllyPageProps & { ally: any }) {
             </div>
 
             {canManageDiscipline && (
-              <div className='mt-5 flex flex-wrap gap-2 border-t border-zinc-100 pt-5 dark:border-zinc-800'>
+              <div className='mt-5 flex flex-wrap gap-2 pt-1'>
                 <button
                   type='button'
                   disabled={strikesCount <= 0}
@@ -1345,12 +1407,12 @@ function ManageAllyInner(props: AllyPageProps & { ally: any }) {
                           </span>
                         </label>
                       ))}
-                      {(props as any).missingReps
-                        ?.filter((m: any) => reps.includes(Number(m.userid)))
+                      {missingReps
+                        .filter((m: any) => reps.includes(Number(m.userid)))
                         .map((m: any) => (
                           <label
                             key={`missing-${m.userid}`}
-                            className='flex cursor-pointer items-center gap-3 rounded-lg border border-amber-200/80 bg-amber-50/50 p-2 dark:border-amber-800 dark:bg-amber-900/20'
+                            className='flex cursor-pointer items-center gap-3 rounded-lg bg-amber-500/10 p-2'
                           >
                             <input
                               type='checkbox'
@@ -1382,14 +1444,14 @@ function ManageAllyInner(props: AllyPageProps & { ally: any }) {
                   </AlliancesFormInset>
                 ) : (
                   <AlliancesFormInset className='mt-1 space-y-1'>
-                    {ally.reps?.length > 0 ? (
-                      ally.reps.map((rep: any, i: number) => (
+                    {allyData.reps?.length > 0 ? (
+                      allyData.reps.map((rep: any, i: number) => (
                         <div
                           key={`rep-${i}`}
                           className='text-sm text-zinc-700 dark:text-zinc-300'
                         >
                           {rep.username}
-                          {(props as any).missingReps?.some(
+                          {missingReps.some(
                             (m: any) => Number(m.userid) === Number(rep.userid),
                           ) && (
                             <span className='ml-2 text-xs text-amber-500'>(not in workspace)</span>
@@ -1445,7 +1507,7 @@ function ManageAllyInner(props: AllyPageProps & { ally: any }) {
                       <button
                         type='button'
                         onClick={addTheirRep}
-                        className='w-full rounded-xl border border-dashed border-zinc-200 py-2.5 text-sm text-zinc-500 transition hover:border-primary hover:text-primary dark:border-zinc-700'
+                        className='w-full rounded-xl bg-zinc-100 py-2.5 text-sm text-zinc-500 transition-colors hover:bg-zinc-200/80 hover:text-zinc-800 dark:bg-white/5 dark:hover:bg-white/10 dark:hover:text-zinc-200'
                       >
                         Add their representative
                       </button>
@@ -1475,14 +1537,14 @@ function ManageAllyInner(props: AllyPageProps & { ally: any }) {
             </div>
 
             {isEditingInfo && (
-              <div className='mt-5 flex justify-end gap-2 border-t border-zinc-100 pt-5 dark:border-zinc-800'>
+              <div className='mt-5 flex justify-end gap-2 pt-1'>
                 <button
                   type='button'
                   onClick={() => {
                     setIsEditingInfo(false);
-                    setDiscordServer(ally.discordServer || '');
-                    setTheirReps(ally.theirReps || ['']);
-                    setReps(ally.reps.map((r: any) => r.userid));
+                    setDiscordServer(allyData.discordServer || '');
+                    setTheirReps(allyData.theirReps?.length ? allyData.theirReps : ['']);
+                    setReps(allyData.reps.map((r: any) => r.userid));
                   }}
                   className={allianceSecondaryButtonClass}
                 >
@@ -1611,7 +1673,7 @@ function ManageAllyInner(props: AllyPageProps & { ally: any }) {
               }
             />
 
-            {visits.length === 0 ? (
+            {visitsList.length === 0 ? (
               <AlliancesEmptyState
                 icon={IconCalendar}
                 title='No visits'
@@ -1630,7 +1692,7 @@ function ManageAllyInner(props: AllyPageProps & { ally: any }) {
               />
             ) : (
               <div className='grid grid-cols-1 gap-3 md:grid-cols-2'>
-                {visits.map((visit: any) => (
+                {visitsList.map((visit: any) => (
                   <AlliancesFormInset
                     key={visit.id}
                     className='!p-4'

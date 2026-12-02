@@ -1,7 +1,8 @@
 import { withAuth } from '@/lib/withAuth';
 import { validateCsrf } from '@/utils/csrf';
 import prisma from '@/utils/database';
-import { toDetail } from '@/utils/mailbox/messages';
+import { resolveMailboxPeers } from '@/utils/mailbox/avatars';
+import { detailWithPeer, peerAddressesForRow } from '@/utils/mailbox/messages';
 import { queryString, requireUserMailbox } from '@/utils/mailbox/request';
 
 export default withAuth(async (req, res) => {
@@ -18,7 +19,9 @@ export default withAuth(async (req, res) => {
     const message = await prisma.mailMessage.findFirst({ where });
     if (!message) return res.status(404).json({ success: false, error: 'Message not found' });
 
-    return res.json({ success: true, message: toDetail(message) });
+    const peers = await resolveMailboxPeers(peerAddressesForRow(message), mailbox.config.domain);
+
+    return res.json({ success: true, message: detailWithPeer(message, peers) });
   }
 
   if (req.method === 'PATCH') {

@@ -331,23 +331,25 @@ const Allies: pageWithLayout<pageProps> = (props) => {
         />
 
         {allies.length === 0 ? (
-          <AlliancesEmptyState
-            icon={IconClipboardList}
-            title='No alliances yet'
-            description='Create your first alliance to connect with another community.'
-            action={
-              canManageAlliances ? (
-                <button
-                  type='button'
-                  onClick={openCreateModal}
-                  className={alliancePrimaryButtonClass}
-                >
-                  <IconPlus className='h-4 w-4' />
-                  New alliance
-                </button>
-              ) : undefined
-            }
-          />
+          <AlliancesPanel>
+            <AlliancesEmptyState
+              icon={IconClipboardList}
+              title='No alliances yet'
+              description='Create your first alliance to connect with another community.'
+              action={
+                canManageAlliances ? (
+                  <button
+                    type='button'
+                    onClick={openCreateModal}
+                    className={alliancePrimaryButtonClass}
+                  >
+                    <IconPlus className='h-4 w-4' />
+                    New alliance
+                  </button>
+                ) : undefined
+              }
+            />
+          </AlliancesPanel>
         ) : (
           <div className='space-y-3'>
             {allies.map((ally: any) => (

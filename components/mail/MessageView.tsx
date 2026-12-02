@@ -190,9 +190,10 @@ export default function MessageView({
   }
 
   const inbound = message.direction === 'inbound';
-  const name = senderName(message.from);
+  const name = message.peerName || senderName(message.from);
   const email = senderEmail(message.from) ?? message.from;
   const recipients = message.to.map((address) => (address === ownAddress ? 'me' : address));
+  const avatarSrc = inbound ? (message.avatarUrl ?? undefined) : thumbnail;
 
   return (
     <article className='flex h-full w-full flex-col'>
@@ -244,7 +245,7 @@ export default function MessageView({
           <div className='mt-5 flex items-start gap-3'>
             <SenderAvatar
               name={name}
-              src={inbound ? undefined : thumbnail}
+              src={avatarSrc}
               size='lg'
             />
             <div className='min-w-0 flex-1'>

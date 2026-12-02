@@ -93,7 +93,7 @@ export function AlliancesEmptyState({
   action?: ReactNode;
 }) {
   return (
-    <AlliancesPanel className='mx-auto max-w-md px-8 py-12 text-center'>
+    <div className='mx-auto max-w-md px-4 py-10 text-center'>
       <div className='mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/10'>
         <Icon
           className='h-5 w-5 text-primary'
@@ -105,7 +105,7 @@ export function AlliancesEmptyState({
         {description}
       </p>
       {action ? <div className='mt-5'>{action}</div> : null}
-    </AlliancesPanel>
+    </div>
   );
 }
 
@@ -138,16 +138,16 @@ export const alliancePrimaryButtonClass =
   'inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50';
 
 export const allianceSecondaryButtonClass =
-  'inline-flex items-center gap-1.5 rounded-xl bg-zinc-100 px-4 py-2 text-sm font-medium text-zinc-700 transition hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700';
+  'inline-flex items-center gap-1.5 rounded-xl bg-zinc-100 px-4 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-200/80 dark:bg-white/5 dark:text-zinc-200 dark:hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50';
 
 export const allianceFormInputOverride =
-  '!rounded-xl !border-0 !bg-zinc-100 !px-3 !py-2 !text-sm !text-zinc-900 focus:!outline-none focus:!ring-2 focus:!ring-primary/40 dark:!bg-zinc-800 dark:!text-white !shadow-none';
+  '!rounded-xl !border-0 !bg-zinc-100 !px-3 !py-2 !text-sm !text-zinc-900 focus:!outline-none focus:!ring-2 focus:!ring-primary/30 dark:!bg-white/5 dark:!text-white !shadow-none';
 
 export const allianceFormLabelClass =
-  'mb-1 block text-[11px] font-medium text-zinc-400 dark:text-zinc-500';
+  'mb-1.5 block text-[11px] font-medium uppercase tracking-wide text-zinc-400 dark:text-zinc-500';
 
 export const allianceFormInputClass =
-  'w-full rounded-xl border-0 bg-zinc-100 px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-primary/40 dark:bg-zinc-800 dark:text-white';
+  'w-full rounded-xl border-0 bg-zinc-100 px-3 py-2.5 text-sm text-zinc-900 outline-none transition focus:ring-2 focus:ring-primary/30 dark:bg-white/5 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500';
 
 export function AlliancesFormInset({
   children,
@@ -157,7 +157,7 @@ export function AlliancesFormInset({
   className?: string;
 }) {
   return (
-    <div className={clsx('rounded-xl bg-zinc-50/80 p-4 dark:bg-zinc-800/40', className)}>
+    <div className={clsx('rounded-xl bg-zinc-50/80 p-4 dark:bg-white/5', className)}>
       {children}
     </div>
   );
@@ -187,7 +187,7 @@ export function AlliancesSectionBar({
 }
 
 export const allianceDangerOutlineButtonClass =
-  'inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 transition hover:bg-red-100 dark:border-red-500/40 dark:bg-red-950/35 dark:text-red-200 dark:hover:bg-red-950/50 disabled:cursor-not-allowed disabled:opacity-40';
+  'inline-flex items-center gap-1.5 rounded-xl bg-red-500/10 px-3 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-500/15 dark:bg-red-500/10 dark:text-red-400 dark:hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-40';
 
 export const allianceWarningButtonClass =
   'inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-amber-700';

@@ -4,6 +4,7 @@ import { IconCheck, IconCopy } from '@tabler/icons-react';
 import { useState, useSyncExternalStore } from 'react';
 
 import { hintClass, inputClass, labelClass, secondaryButtonClass } from './fieldStyles';
+import MailboxDirectory from './MailboxDirectory';
 
 const subscribeToNothing = () => () => undefined;
 
@@ -124,6 +125,8 @@ export default function MailboxSettings({
               retention window.
             </p>
           </div>
+
+          <MailboxDirectory enabled />
         </>
       ) : null}
     </div>

@@ -140,8 +140,16 @@ const Mail: NextPage = () => {
           <div className='px-4 py-16'>
             <WorkspacesEmptyState
               icon={IconMailOff}
-              title='Mail is not available for your account'
-              description='Mailboxes are either turned off for this instance, or your role does not include the “Use mailbox” permission. Ask a workspace admin for access.'
+              title={
+                summary.suspended
+                  ? 'Your mailbox is suspended'
+                  : 'Mail is not available for your account'
+              }
+              description={
+                summary.suspended
+                  ? 'An instance owner has suspended this mailbox. You cannot send or receive mail until it is restored.'
+                  : 'Mailboxes are either turned off for this instance, or your role does not include the “Use mailbox” permission. Ask a workspace admin for access.'
+              }
             />
           </div>
         ) : (

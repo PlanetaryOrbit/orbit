@@ -119,7 +119,9 @@ export default function MessageList({
           </h3>
           <ul className='space-y-0.5 px-2'>
             {group.messages.map((message) => {
-              const name = sent ? recipientSummary(message.to) : senderName(message.from);
+              const name =
+                message.peerName ||
+                (sent ? recipientSummary(message.to) : senderName(message.from));
               const unread = !message.read;
               const selected = selectedId === message.id;
 
@@ -137,7 +139,10 @@ export default function MessageList({
                       selected ? 'bg-primary/10' : 'hover:bg-zinc-50 dark:hover:bg-white/5',
                     )}
                   >
-                    <SenderAvatar name={name} />
+                    <SenderAvatar
+                      name={name}
+                      src={message.avatarUrl ?? undefined}
+                    />
                     <span className='min-w-0 flex-1'>
                       <span className='flex items-center gap-2'>
                         <span

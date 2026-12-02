@@ -1,6 +1,7 @@
 import { withAuth } from '@/lib/withAuth';
 import prisma from '@/utils/database';
-import { toSummary } from '@/utils/mailbox/messages';
+import { resolveMailboxPeers } from '@/utils/mailbox/avatars';
+import { collectPeerAddresses, summariesWithPeers } from '@/utils/mailbox/messages';
 import { queryString, requireUserMailbox } from '@/utils/mailbox/request';
 
 const PAGE_SIZE = 30;
@@ -24,10 +25,11 @@ export default withAuth(async (req, res) => {
   });
 
   const page = rows.slice(0, PAGE_SIZE);
+  const peers = await resolveMailboxPeers(collectPeerAddresses(page), mailbox.config.domain);
 
   return res.json({
     success: true,
-    messages: page.map(toSummary),
+    messages: summariesWithPeers(page, peers),
     nextCursor: rows.length > PAGE_SIZE ? page[page.length - 1].id : null,
   });
 });

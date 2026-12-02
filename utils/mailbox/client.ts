@@ -10,7 +10,12 @@ export interface MailPage {
 export const mailApi = {
   async summary(): Promise<MailSummaryState> {
     const { data } = await axios.get<MailSummaryState>('/api/mail/summary');
-    return { enabled: data.enabled, address: data.address ?? null, unread: data.unread ?? 0 };
+    return {
+      enabled: data.enabled,
+      suspended: Boolean(data.suspended),
+      address: data.address ?? null,
+      unread: data.unread ?? 0,
+    };
   },
 
   async list(folder: MailFolder, cursor?: string | null): Promise<MailPage> {

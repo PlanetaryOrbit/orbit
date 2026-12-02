@@ -2,7 +2,12 @@ import { mailApi } from '@/utils/mailbox/client';
 import type { MailSummaryState } from '@/utils/mailbox/types';
 import { useCallback, useEffect, useState } from 'react';
 
-const INITIAL_STATE: MailSummaryState = { enabled: false, address: null, unread: 0 };
+const INITIAL_STATE: MailSummaryState = {
+  enabled: false,
+  suspended: false,
+  address: null,
+  unread: 0,
+};
 
 export function useMailSummary() {
   const [summary, setSummary] = useState(INITIAL_STATE);

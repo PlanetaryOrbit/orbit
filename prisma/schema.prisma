@@ -109,6 +109,7 @@ model user {
   media                     media[]
   emailVerifications        emailVerification[]
   mailMessages              mailMessage[]
+  mailboxSuspended          Boolean                 @default(false)
 }
 
 model AuthSession {

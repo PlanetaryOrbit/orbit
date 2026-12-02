@@ -18,6 +18,8 @@ export interface MailSummary {
   read: boolean;
   hasAttachments: boolean;
   createdAt: string;
+  avatarUrl: string | null;
+  peerName: string | null;
 }
 
 export interface MailDetail extends MailSummary {
@@ -29,6 +31,7 @@ export interface MailDetail extends MailSummary {
 
 export interface MailSummaryState {
   enabled: boolean;
+  suspended: boolean;
   address: string | null;
   unread: number;
 }
