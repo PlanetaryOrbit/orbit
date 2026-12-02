@@ -11,9 +11,9 @@ interface groupAlly {
 }
 const TIMEOUT_MS = 12000;
 
-// Rate limiting state for noblox requests
 let nobloxRequestCount = 0;
 let nobloxRateLimitReset = Date.now();
+let nobloxRateLimitQueue: Promise<void> = Promise.resolve();
 const NOBLOX_REQUEST_LIMIT = 60;
 const NOBLOX_TIME_WINDOW = 60000;
 
@@ -25,22 +25,31 @@ async function withTimeout<T>(promise: Promise<T>, ms = TIMEOUT_MS): Promise<T> 
 }
 
 async function waitForNobloxRateLimit() {
-  const now = Date.now();
+  const run = async () => {
+    const now = Date.now();
 
-  if (now - nobloxRateLimitReset >= NOBLOX_TIME_WINDOW) {
-    nobloxRequestCount = 0;
-    nobloxRateLimitReset = now;
-  }
+    if (now - nobloxRateLimitReset >= NOBLOX_TIME_WINDOW) {
+      nobloxRequestCount = 0;
+      nobloxRateLimitReset = now;
+    }
 
-  if (nobloxRequestCount >= NOBLOX_REQUEST_LIMIT) {
-    const waitTime = NOBLOX_TIME_WINDOW - (now - nobloxRateLimitReset);
-    console.warn(`[Roblox] Rate limit reached. Waiting ${waitTime}ms...`);
-    await new Promise((resolve) => setTimeout(resolve, waitTime));
-    nobloxRequestCount = 0;
-    nobloxRateLimitReset = Date.now();
-  }
+    if (nobloxRequestCount >= NOBLOX_REQUEST_LIMIT) {
+      const waitTime = NOBLOX_TIME_WINDOW - (now - nobloxRateLimitReset);
+      console.warn(`[Roblox] Rate limit reached. Waiting ${waitTime}ms...`);
+      await new Promise((resolve) => setTimeout(resolve, waitTime));
+      nobloxRequestCount = 0;
+      nobloxRateLimitReset = Date.now();
+    }
 
-  nobloxRequestCount++;
+    nobloxRequestCount++;
+  };
+
+  const wait = nobloxRateLimitQueue.then(run, run);
+  nobloxRateLimitQueue = wait.then(
+    () => undefined,
+    () => undefined,
+  );
+  await wait;
 }
 
 export interface RobloxUserInfo {

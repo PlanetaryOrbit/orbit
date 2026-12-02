@@ -11,7 +11,7 @@ import { loginState } from '@/state';
 import prisma from '@/utils/database';
 import { withPermissionCheckSsr } from '@/utils/permissionsManager';
 import { getSessionByToken } from '@/utils/session';
-import { getUsername, getDisplayName, getThumbnail } from '@/utils/userinfoEngine';
+import { getThumbnail } from '@/utils/userinfoEngine';
 import {
   IconHome,
   IconLock,
@@ -114,26 +114,22 @@ export const getServerSideProps: GetServerSideProps = withPermissionCheckSsr(
       },
     });
 
-    const usersWithInfo = await Promise.all(
-      users.map(async (user) => {
-        const username = user.username || (await getUsername(user.userid));
-        const thumbnail = user.picture || getThumbnail(user.userid);
-        const displayName = user.username || (await getDisplayName(user.userid));
-        return {
-          ...user,
-          userid: Number(user.userid),
-          username,
-          thumbnail,
-          displayName,
-          workspaceMemberships: user.workspaceMemberships?.map((m) => ({
-            ...m,
-            userId: Number(m.userId),
-            lineManagerId: m.lineManagerId ? Number(m.lineManagerId) : null,
-            joinDate: m.joinDate ? m.joinDate.toISOString() : null,
-          })),
-        };
-      }),
-    );
+    const usersWithInfo = users.map((user) => {
+      const username = user.username || `User ${user.userid}`;
+      return {
+        ...user,
+        userid: Number(user.userid),
+        username,
+        thumbnail: user.picture || getThumbnail(user.userid),
+        displayName: username,
+        workspaceMemberships: user.workspaceMemberships?.map((m) => ({
+          ...m,
+          userId: Number(m.userId),
+          lineManagerId: m.lineManagerId ? Number(m.lineManagerId) : null,
+          joinDate: m.joinDate ? m.joinDate.toISOString() : null,
+        })),
+      };
+    });
 
     return {
       props: {
