@@ -26,7 +26,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       const posts = await prisma.wallPost.findMany({
         where,
-        include: { author: { select: { userid: true, username: true, picture: true } } },
+        include: {
+          author: { select: { userid: true, username: true, picture: true } },
+          media: { select: { id: true } },
+        },
         orderBy: { createdAt: 'desc' },
         take: Number(limit),
       });
@@ -34,7 +37,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const formattedPosts = posts.map((post) => ({
         id: post.id,
         content: post.content,
-        image: post.image,
+        image: post.media ? `/api/media/${post.media.id}` : null,
+        mediaId: post.mediaId,
         createdAt: post.createdAt,
         updatedAt: post.updatedAt,
         author: {
@@ -54,7 +58,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     // POST: Create a new wall post
     if (req.method === 'POST') {
-      const { content, image } = req.body;
+      const { content } = req.body;
       if (!content) return res.status(400).json({ success: false, error: 'Content is required' });
 
       const author = await prisma.user.findFirst({
@@ -71,11 +75,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const post = await prisma.wallPost.create({
         data: {
           content,
-          image,
           workspaceGroupId: workspaceId,
           authorId: BigInt(key.createdById),
         },
-        include: { author: { select: { userid: true, username: true, picture: true } } },
+        include: {
+          author: { select: { userid: true, username: true, picture: true } },
+          media: { select: { id: true } },
+        },
       });
       try {
         await logAudit(
@@ -92,7 +98,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         post: {
           id: post.id,
           content: post.content,
-          image: post.image,
+          image: post.media ? `/api/media/${post.media.id}` : null,
+          mediaId: post.mediaId,
           createdAt: post.createdAt,
           updatedAt: post.updatedAt,
           author: {

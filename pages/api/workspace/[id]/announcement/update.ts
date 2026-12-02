@@ -1,4 +1,5 @@
 import { AuthenticatedRequest } from '@/lib/withAuth';
+import { getConfig, setConfig } from '@/utils/configEngine';
 import prisma from '@/utils/database';
 import { logAudit } from '@/utils/logs';
 import { withPermissionCheck } from '@/utils/permissionsManager';
@@ -39,50 +40,35 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse<Data>) {
       },
     });
 
-    const announcement = await prisma.stickyAnnouncement.upsert({
-      where: {
-        workspaceGroupId: workspaceId,
-      },
-      update: {
-        title,
-        subtitle: subtitle || null,
-        sections: sections,
-        editorId: BigInt(userId),
-        editorUsername: userInfo?.username || null,
-        editorPicture: userInfo?.picture || null,
-        updatedAt: new Date(),
-      },
-      create: {
-        workspaceGroupId: workspaceId,
-        title,
-        subtitle: subtitle || null,
-        sections: sections,
-        editorId: BigInt(userId),
-        editorUsername: userInfo?.username || null,
-        editorPicture: userInfo?.picture || null,
-      },
-    });
+    const before = await getConfig('stickyAnnouncement', workspaceId);
+    const announcement = {
+      title,
+      subtitle: subtitle || null,
+      sections,
+      editorId: String(userId),
+      editorUsername: userInfo?.username || null,
+      editorPicture: userInfo?.picture || null,
+      updatedAt: new Date().toISOString(),
+    };
+
+    await setConfig('stickyAnnouncement', announcement, workspaceId);
 
     await logAudit(
       workspaceId,
       userId,
       'update_announcement',
-      JSON.stringify({
-        title,
-        subtitle,
-        sectionCount: sections.length,
-      }),
+      JSON.stringify({ title, subtitle, sectionCount: sections.length, before }),
     );
 
     return res.status(200).json({
       success: true,
       announcement: {
         ...announcement,
-        editorId: announcement.editorId ? announcement.editorId.toString() : null,
         sections:
           typeof announcement.sections === 'string'
             ? JSON.parse(announcement.sections)
             : announcement.sections,
+        isDefault: false,
       },
     });
   } catch (error) {

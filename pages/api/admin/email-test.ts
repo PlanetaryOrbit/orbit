@@ -65,7 +65,8 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
       to,
       subject: 'Orbit test email',
       title: 'Email is working',
-      mainText: 'This message confirms your instance can send mail through the configured provider.',
+      mainText:
+        'This message confirms your instance can send mail through the configured provider.',
       items: [
         { label: 'Provider', value: config.provider },
         { label: 'Sender', value: config.from ?? 'unknown' },

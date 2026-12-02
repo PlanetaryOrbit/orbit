@@ -1,7 +1,8 @@
 import { AuthenticatedRequest, withAuth } from '@/lib/withAuth';
 import packageinfo from '@/package.json';
+import { getConfig } from '@/utils/configEngine';
 import prisma from '@/utils/database';
-import type { NextApiRequest, NextApiResponse } from 'next';
+import type { NextApiResponse } from 'next';
 
 type Data = {
   success: boolean;
@@ -50,11 +51,7 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse<Data>) {
     const userRole = currentUser.roles[0];
     const canEdit = isAdmin || (userRole?.permissions?.includes('edit_sticky_post') ?? false);
 
-    const announcement = await prisma.stickyAnnouncement.findUnique({
-      where: {
-        workspaceGroupId: workspaceId,
-      },
-    });
+    const stored = (await getConfig('stickyAnnouncement', workspaceId)) as any;
 
     const defaultAnnouncement = {
       title: 'Planetary',
@@ -96,19 +93,19 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse<Data>) {
       isDefault: true,
     };
 
+    const announcement = stored
+      ? {
+          ...stored,
+          editorId: stored.editorId ? String(stored.editorId) : null,
+          sections:
+            typeof stored.sections === 'string' ? JSON.parse(stored.sections) : stored.sections,
+          isDefault: false,
+        }
+      : defaultAnnouncement;
+
     return res.status(200).json({
       success: true,
-      announcement: announcement
-        ? {
-            ...announcement,
-            editorId: announcement.editorId ? announcement.editorId.toString() : null,
-            sections:
-              typeof announcement.sections === 'string'
-                ? JSON.parse(announcement.sections)
-                : announcement.sections,
-            isDefault: false,
-          }
-        : defaultAnnouncement,
+      announcement,
       canEdit,
     });
   } catch (error) {

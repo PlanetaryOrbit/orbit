@@ -1,3 +1,4 @@
+import * as React from 'react';
 import {
   Html,
   Head,
@@ -11,8 +12,7 @@ import {
   Font,
   Heading,
   Link,
-} from "react-email";
-import * as React from "react";
+} from 'react-email';
 
 export interface InfoItem {
   label: string;
@@ -30,19 +30,19 @@ export interface EmailShellProps {
 
 const COLUMNS = 3;
 
-const MAIN_SITE = "https://planetaryapp.cloud";
-const COMPANY_NAME = "Sleepy Lab Innovations Inc.";
-const COMPANY_ADDRESS = "4504 Meg Ave, Elizabethtown, ON K6T 1A4, Canada";
-const CONTACT_EMAIL = "contact@sleepylab.ca";
+const MAIN_SITE = 'https://planetaryapp.cloud';
+const COMPANY_NAME = 'Sleepy Lab Innovations Inc.';
+const COMPANY_ADDRESS = '4504 Meg Ave, Elizabethtown, ON K6T 1A4, Canada';
+const CONTACT_EMAIL = 'contact@sleepylab.ca';
 
 // Falls back to "/static" so the react-email preview works without env vars.
 export const baseUrl =
   process.env.NEXTAUTH_URL ||
   process.env.PLANETARY_CLOUD_URL ||
   process.env.PUBLIC_URL ||
-  "/static";
+  '/static';
 
-const fontFamily = "Inter, Helvetica, Arial, sans-serif";
+const fontFamily = 'Inter, Helvetica, Arial, sans-serif';
 
 function chunk<T>(items: T[], size: number): T[][] {
   const rows: T[][] = [];
@@ -53,33 +53,33 @@ function chunk<T>(items: T[], size: number): T[][] {
 }
 
 const footerText = {
-  margin: "0 0 8px",
-  color: "#8a8a8a",
+  margin: '0 0 8px',
+  color: '#8a8a8a',
   fontFamily,
-  fontSize: "12px",
-  lineHeight: "18px",
-  textAlign: "center" as const,
+  fontSize: '12px',
+  lineHeight: '18px',
+  textAlign: 'center' as const,
 };
-const footerLink = { color: "#8a8a8a", textDecoration: "underline" };
+const footerLink = { color: '#8a8a8a', textDecoration: 'underline' };
 
 export default function EmailShell({
-  title = "Hello!!",
-  mainText = "Here you can find a bunch of Information:",
+  title = 'Hello!!',
+  mainText = 'Here you can find a bunch of Information:',
   items = [
-    { label: "Label", value: "Value" },
-    { label: "Label", value: "Value" },
-    { label: "Label", value: "Value" },
-    { label: "Label", value: "Value" },
-    { label: "Label", value: "Value" },
-    { label: "Label", value: "Value" },
+    { label: 'Label', value: 'Value' },
+    { label: 'Label', value: 'Value' },
+    { label: 'Label', value: 'Value' },
+    { label: 'Label', value: 'Value' },
+    { label: 'Label', value: 'Value' },
+    { label: 'Label', value: 'Value' },
   ],
   reason = "You're receiving this email because you have an account on Orbit.",
-  username = "there",
+  username = 'there',
 }: EmailShellProps) {
-  const base = baseUrl.replace(/\/$/, "");
+  const base = baseUrl.replace(/\/$/, '');
 
   // In the preview, base is a relative "/static", so links fall back to the main site
-  const appUrl = base.startsWith("http") ? base : MAIN_SITE;
+  const appUrl = base.startsWith('http') ? base : MAIN_SITE;
   const unsubscribeUrl = `${appUrl}/settings?tab=email`;
   const preferencesUrl = `${appUrl}/settings`;
   const privacyUrl = `${MAIN_SITE}/privacy`;
@@ -96,63 +96,63 @@ export default function EmailShell({
     <Html>
       <Head>
         <Font
-          fontFamily="Inter"
-          fallbackFontFamily={["Helvetica", "Arial", "sans-serif"]}
+          fontFamily='Inter'
+          fallbackFontFamily={['Helvetica', 'Arial', 'sans-serif']}
           webFont={{
             url: `${base}/fonts/InterVariable.ttf`,
-            format: "truetype",
+            format: 'truetype',
           }}
-          fontWeight="100 900"
-          fontStyle="normal"
+          fontWeight='100 900'
+          fontStyle='normal'
         />
         <title>Orbit</title>
       </Head>
       <Body
         style={{
           margin: 0,
-          padding: "40px 0",
-          backgroundColor: "#f6f6f6",
+          padding: '40px 0',
+          backgroundColor: '#f6f6f6',
           fontFamily,
         }}
       >
-        <Container style={{ maxWidth: "600px", margin: "0 auto" }}>
+        <Container style={{ maxWidth: '600px', margin: '0 auto' }}>
           <Section
             style={{
-              backgroundColor: "#ffffff",
-              border: "1px solid #e5e5e5",
-              borderRadius: "12px",
-              borderCollapse: "separate",
-              overflow: "hidden",
+              backgroundColor: '#ffffff',
+              border: '1px solid #e5e5e5',
+              borderRadius: '12px',
+              borderCollapse: 'separate',
+              overflow: 'hidden',
             }}
           >
             {/* Header with background image */}
             <Section
               style={{
-                backgroundColor: "#111111",
+                backgroundColor: '#111111',
                 backgroundImage: `url(${base}/bg.png)`,
-                backgroundSize: "cover",
-                backgroundPosition: "center",
-                backgroundRepeat: "no-repeat",
-                padding: "32px",
+                backgroundSize: 'cover',
+                backgroundPosition: 'center',
+                backgroundRepeat: 'no-repeat',
+                padding: '32px',
               }}
             >
               <Row>
-                <Column style={{ width: "40px", verticalAlign: "middle" }}>
+                <Column style={{ width: '40px', verticalAlign: 'middle' }}>
                   <Img
                     src={`${base}/orbit.svg`}
-                    alt=""
-                    width="32"
-                    height="32"
-                    style={{ display: "block" }}
+                    alt=''
+                    width='32'
+                    height='32'
+                    style={{ display: 'block' }}
                   />
                 </Column>
-                <Column style={{ verticalAlign: "middle" }}>
+                <Column style={{ verticalAlign: 'middle' }}>
                   <Text
                     style={{
                       margin: 0,
-                      color: "#ffffff",
+                      color: '#ffffff',
                       fontFamily,
-                      fontSize: "20px",
+                      fontSize: '20px',
                       fontWeight: 700,
                     }}
                   >
@@ -161,14 +161,14 @@ export default function EmailShell({
                 </Column>
               </Row>
               <Heading
-                as="h1"
+                as='h1'
                 style={{
-                  margin: "48px 0 0",
-                  color: "#ffffff",
+                  margin: '48px 0 0',
+                  color: '#ffffff',
                   fontFamily,
-                  fontSize: "32px",
+                  fontSize: '32px',
                   fontWeight: 500,
-                  lineHeight: "40px",
+                  lineHeight: '40px',
                 }}
               >
                 {title}
@@ -176,27 +176,26 @@ export default function EmailShell({
             </Section>
 
             {/* Body content */}
-            <Section style={{ padding: "32px" }}>
+            <Section style={{ padding: '32px' }}>
               <Text
                 style={{
                   margin: 0,
-                  color: "#111111",
+                  color: '#111111',
                   fontFamily,
-                  fontSize: "16px",
-                  lineHeight: "24px",
+                  fontSize: '16px',
+                  lineHeight: '24px',
                 }}
               >
-                Hiii{" "}
-                <span style={{ fontWeight: 700 }}>{username}</span>! 👋
+                Hiii <span style={{ fontWeight: 700 }}>{username}</span>! 👋
               </Text>
 
               <Text
                 style={{
-                  margin: "16px 0 0",
-                  color: "#111111",
+                  margin: '16px 0 0',
+                  color: '#111111',
                   fontFamily,
-                  fontSize: "16px",
-                  lineHeight: "24px",
+                  fontSize: '16px',
+                  lineHeight: '24px',
                 }}
               >
                 {mainText}
@@ -205,10 +204,10 @@ export default function EmailShell({
               {/* Info grid */}
               <Section
                 style={{
-                  marginTop: "24px",
-                  backgroundColor: "#ededed",
-                  borderRadius: "8px",
-                  padding: "16px 20px",
+                  marginTop: '24px',
+                  backgroundColor: '#ededed',
+                  borderRadius: '8px',
+                  padding: '16px 20px',
                 }}
               >
                 {chunk(items, COLUMNS).map((row, rowIndex, rows) => (
@@ -220,9 +219,8 @@ export default function EmailShell({
                           key={colIndex}
                           style={{
                             width: `${100 / COLUMNS}%`,
-                            verticalAlign: "top",
-                            paddingBottom:
-                              rowIndex < rows.length - 1 ? "16px" : 0,
+                            verticalAlign: 'top',
+                            paddingBottom: rowIndex < rows.length - 1 ? '16px' : 0,
                           }}
                         >
                           {item && (
@@ -230,10 +228,10 @@ export default function EmailShell({
                               <Text
                                 style={{
                                   margin: 0,
-                                  color: "#666666",
+                                  color: '#666666',
                                   fontFamily,
-                                  fontSize: "12px",
-                                  lineHeight: "16px",
+                                  fontSize: '12px',
+                                  lineHeight: '16px',
                                   fontWeight: 800,
                                 }}
                               >
@@ -241,11 +239,11 @@ export default function EmailShell({
                               </Text>
                               <Text
                                 style={{
-                                  margin: "2px 0 0",
-                                  color: "#111111",
+                                  margin: '2px 0 0',
+                                  color: '#111111',
                                   fontFamily,
-                                  fontSize: "16px",
-                                  lineHeight: "24px",
+                                  fontSize: '16px',
+                                  lineHeight: '24px',
                                   fontWeight: 400,
                                 }}
                               >
@@ -262,32 +260,47 @@ export default function EmailShell({
             </Section>
 
             {/* Footer */}
-            <Section style={{ padding: "0px 16px 24px 16px" }}>
+            <Section style={{ padding: '0px 16px 24px 16px' }}>
               <Text style={footerText}>{reason}</Text>
 
               <Text style={footerText}>
-                <Link href={unsubscribeUrl} style={footerLink}>
+                <Link
+                  href={unsubscribeUrl}
+                  style={footerLink}
+                >
                   Unsubscribe
                 </Link>
-                {" · "}
-                <Link href={preferencesUrl} style={footerLink}>
+                {' · '}
+                <Link
+                  href={preferencesUrl}
+                  style={footerLink}
+                >
                   Email preferences
                 </Link>
-                {" · "}
-                <Link href={privacyUrl} style={footerLink}>
+                {' · '}
+                <Link
+                  href={privacyUrl}
+                  style={footerLink}
+                >
                   Privacy Policy
                 </Link>
-                {" · "}
-                <Link href={termsUrl} style={footerLink}>
+                {' · '}
+                <Link
+                  href={termsUrl}
+                  style={footerLink}
+                >
                   Terms of Service
                 </Link>
               </Text>
 
               <Text style={footerText}>
                 This email was sent from {host}
-                {" · "}
-                Questions?{" "}
-                <Link href={`mailto:${CONTACT_EMAIL}`} style={footerLink}>
+                {' · '}
+                Questions?{' '}
+                <Link
+                  href={`mailto:${CONTACT_EMAIL}`}
+                  style={footerLink}
+                >
                   {CONTACT_EMAIL}
                 </Link>
               </Text>
@@ -306,6 +319,6 @@ export default function EmailShell({
 }
 
 EmailShell.PreviewProps = {
-  title: "Hello!!",
-  mainText: "Here you can find a bunch of Information:",
+  title: 'Hello!!',
+  mainText: 'Here you can find a bunch of Information:',
 } satisfies EmailShellProps;

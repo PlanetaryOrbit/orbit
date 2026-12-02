@@ -25,8 +25,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       decodedPath.endsWith('/..') ||
       decodedPath.includes('/./') ||
       decodedPath.endsWith('/.');
-    const hasSuspiciousEncoding =
-      /%2e|%2f|%5c/i.test(pathname) || /%2e|%2f|%5c/i.test(search);
+    const hasSuspiciousEncoding = /%2e|%2f|%5c/i.test(pathname) || /%2e|%2f|%5c/i.test(search);
 
     if (!pathname.startsWith('/') || hasTraversal || hasSuspiciousEncoding || target.hash) {
       return res.status(400).end();

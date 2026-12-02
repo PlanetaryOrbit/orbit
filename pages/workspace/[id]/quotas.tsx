@@ -2045,7 +2045,7 @@ const Quotas: pageWithLayout<pageProps> = ({
                                     View quotas
                                   </summary>
                                   <ul className='mt-2 space-y-2'>
-                                    {member.quotas.map((quota) => (
+                                    {member.quotas.map((quota: any) => (
                                       <li
                                         key={quota.id}
                                         className='text-xs'

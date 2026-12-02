@@ -133,9 +133,7 @@ export default function EmailPanel() {
                 </>
               ) : (
                 <>
-                  <p className='text-sm font-medium text-zinc-900 dark:text-white'>
-                    No email set
-                  </p>
+                  <p className='text-sm font-medium text-zinc-900 dark:text-white'>No email set</p>
                   <p className='mt-0.5 text-xs text-zinc-500 dark:text-zinc-400'>
                     Roblox does not share email addresses, so add one manually.
                   </p>

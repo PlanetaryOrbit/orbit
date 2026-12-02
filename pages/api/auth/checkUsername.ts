@@ -29,10 +29,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
   try {
     const usernameKey = username.toLowerCase();
 
-    let userid = await cache.get<number>(`roblox:id:${usernameKey}`);
+    let userid: number | null = await cache.get<number>(`roblox:id:${usernameKey}`);
 
     if (!userid) {
-      userid = (await noblox.getIdFromUsername(username).catch(() => null)) as number | undefined;
+      const resolved = await noblox.getIdFromUsername(username).catch(() => null);
+      userid = typeof resolved === 'number' ? resolved : null;
 
       if (!userid) {
         return res.status(404).json({
