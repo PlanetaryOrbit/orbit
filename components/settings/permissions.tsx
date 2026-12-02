@@ -18,7 +18,7 @@ const Button: FC<Props> = (props) => {
   const [departments, setDepartments] = React.useState<Department[]>(props.departments);
 
   return (
-    <div>
+    <div className='space-y-1'>
       <Users
         roles={roles}
         users={props.users}

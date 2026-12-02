@@ -2,6 +2,14 @@ import cache from '@/utils/cache';
 import { withPermissionCheck, checkGroupRoles } from '@/utils/permissionsManager';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
+type Data = {
+  success: boolean;
+  error?: string;
+  roles?: unknown;
+};
+
+const syncingWorkspaces = new Set<number>();
+
 export default withPermissionCheck(handler, 'admin');
 
 export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
@@ -12,16 +20,25 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
     });
   }
 
+  const workspaceId = parseInt(req.query.id as string, 10);
+
+  if (isNaN(workspaceId)) {
+    return res.status(400).json({
+      success: false,
+      error: 'Invalid workspace ID',
+    });
+  }
+
+  if (syncingWorkspaces.has(workspaceId)) {
+    return res.status(409).json({
+      success: false,
+      error: 'A role sync is already running for this workspace',
+    });
+  }
+
+  syncingWorkspaces.add(workspaceId);
+
   try {
-    const workspaceId = parseInt(req.query.id as string, 10);
-
-    if (isNaN(workspaceId)) {
-      return res.status(400).json({
-        success: false,
-        error: 'Invalid workspace ID',
-      });
-    }
-
     const roles = await checkGroupRoles(workspaceId);
 
     if (!Array.isArray(roles)) {
@@ -47,5 +64,7 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
       success: false,
       error: 'Failed to sync group roles',
     });
+  } finally {
+    syncingWorkspaces.delete(workspaceId);
   }
 }

@@ -774,6 +774,16 @@ export async function checkGroupRoles(groupID: number) {
 
     const usersInDbIndex = new Map(usersWithRoles.map((u) => [Number(u.userid), u]));
 
+    const existingMemberIds = new Set(
+      (
+        await prisma.workspaceMember.findMany({
+          where: { workspaceGroupId: groupID },
+          select: { userId: true },
+        })
+      ).map((member) => Number(member.userId)),
+    );
+
+
     console.log(
       `[update-group] Loaded ${usersWithRoles.length} users and ${allRoleMembers.length} role memberships from DB`,
     );
@@ -785,69 +795,39 @@ export async function checkGroupRoles(groupID: number) {
         );
         if (!workspaceRole || workspaceRole.isOwnerRole) continue;
 
+        if (!existingMemberIds.has(userId)) continue;
+
         const userInDb = usersInDbIndex.get(userId);
-        const hasRole = userInDb?.roles.some((r) => r.id === workspaceRole.id);
+        const otherRoles = (userInDb?.roles ?? [])
+          .filter((role) => role.id !== workspaceRole.id)
+          .map((role) => ({ id: role.id }));
 
-        if (hasRole) {
-          await prisma.user
-            .update({
-              where: { userid: BigInt(userId) },
-              data: { username },
-            })
-            .catch((err) => {
-              console.error(`[update-group] Username update failed for ${userId}:`, err);
-              successful = false;
-            });
-        } else {
-          console.log(
-            `[update-group] Adding role "${workspaceRole.name}" to user ${userId} (RID: ${robloxRoleId})`,
-          );
+        console.log(
+          `[update-group] Setting role "${workspaceRole.name}" for user ${userId} (RID: ${robloxRoleId})`,
+        );
 
-          await prisma.user
-            .upsert({
-              where: { userid: BigInt(userId) },
-              create: {
-                userid: BigInt(userId),
-                username,
-                picture: getThumbnail(userId),
-                roles: { connect: { id: workspaceRole.id } },
+        await prisma.user
+          .upsert({
+            where: { userid: BigInt(userId) },
+            create: {
+              userid: BigInt(userId),
+              username,
+              picture: getThumbnail(userId),
+              roles: { connect: { id: workspaceRole.id } },
+            },
+            update: {
+              username,
+              roles: {
+                disconnect: otherRoles,
+                connect: { id: workspaceRole.id },
               },
-              update: {
-                username,
-                roles: { connect: { id: workspaceRole.id } },
-              },
-            })
-            .catch((err) => {
-              console.error(`[update-group] Upsert failed for ${userId}:`, err);
-              successful = false;
-            });
+            },
+          })
+          .catch((err) => {
+            console.error(`[update-group] Upsert failed for ${userId}:`, err);
+            successful = false;
+          });
 
-          await prisma.workspaceMember
-            .upsert({
-              where: {
-                workspaceGroupId_userId: {
-                  workspaceGroupId: groupID,
-                  userId: BigInt(userId),
-                },
-              },
-              update: {},
-              create: {
-                workspaceGroupId: groupID,
-                userId: BigInt(userId),
-                joinDate: new Date(),
-              },
-            })
-            .then((result) => {
-              if (!result.joinDate || result.joinDate.getTime() === new Date().setSeconds(0, 0)) {
-              } else {
-                console.log(`[update-group] Added user ${userId} to workspace ${groupID}`);
-              }
-            })
-            .catch((err) => {
-              console.error(`[update-group] WorkspaceMember upsert failed for ${userId}:`, err);
-              successful = false;
-            });
-        }
         await prisma.workspaceMember
           .upsert({
             where: {

@@ -87,6 +87,9 @@ export const getServerSideProps: GetServerSideProps = withPermissionCheckSsr(
           where: {
             workspaceGroupId: Number.parseInt(params.id as string),
           },
+          orderBy: {
+            position: 'desc',
+          },
         },
         workspaceMemberships: {
           where: {
@@ -99,6 +102,9 @@ export const getServerSideProps: GetServerSideProps = withPermissionCheckSsr(
     const roles = await prisma.role.findMany({
       where: {
         workspaceGroupId: Number.parseInt(params.id as string),
+      },
+      orderBy: {
+        position: 'asc',
       },
     });
 

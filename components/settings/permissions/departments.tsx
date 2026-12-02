@@ -123,7 +123,7 @@ const DepartmentsManager: FC<Props> = ({ departments, setDepartments }) => {
           <Disclosure
             as='div'
             key={department.id}
-            className='bg-white dark:bg-zinc-800 rounded-lg border border-gray-200 dark:border-zinc-700 shadow-sm'
+            className='rounded-2xl bg-white shadow-[0_1px_3px_0_rgb(0,0,0,0.06),0_1px_2px_-1px_rgb(0,0,0,0.04)] dark:bg-zinc-900/70 dark:shadow-zinc-950/30'
           >
             {({ open }) => (
               <>
