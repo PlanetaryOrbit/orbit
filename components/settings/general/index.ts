@@ -2,6 +2,7 @@ import Activity from './activity';
 import Admin from './admin';
 import Alliances from './allies';
 import Color from './color';
+import DepartmentLeads from './departmentLeads';
 import Forms from './form';
 import Guide from './guides';
 import home from './home';
@@ -28,6 +29,7 @@ export {
   Notices,
   Resignations,
   Recommendations,
+  DepartmentLeads,
   Admin,
   Other,
 };

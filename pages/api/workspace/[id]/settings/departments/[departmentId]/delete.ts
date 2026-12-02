@@ -1,4 +1,5 @@
 import prisma from '@/utils/database';
+import { syncLineManagersFromDepartmentLeads } from '@/utils/departmentLeads';
 import { withPermissionCheck } from '@/utils/permissionsManager';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
@@ -22,13 +23,14 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
       },
     });
 
-    // Then delete the department
     await prisma.department.delete({
       where: {
         id: departmentId as string,
         workspaceGroupId,
       },
     });
+
+    await syncLineManagersFromDepartmentLeads(workspaceGroupId);
 
     res.status(200).json({ success: true });
   } catch (error) {

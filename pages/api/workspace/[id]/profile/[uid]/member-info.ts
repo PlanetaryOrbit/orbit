@@ -1,5 +1,9 @@
 import { AuthenticatedRequest, withAuth } from '@/lib/withAuth';
 import prisma from '@/utils/database';
+import {
+  isDepartmentLeadSyncEnabled,
+  syncLineManagersFromDepartmentLeads,
+} from '@/utils/departmentLeads';
 import { withPermissionCheck } from '@/utils/permissionsManager';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
@@ -15,6 +19,7 @@ async function editHandler(req: NextApiRequest, res: NextApiResponse) {
     try {
       const { departmentIds, lineManagerId, timezone, birthdayDay, birthdayMonth, discordId } =
         req.body;
+      const leadSyncEnabled = await isDepartmentLeadSyncEnabled(workspaceId);
       const existingMember = await prisma.workspaceMember.findUnique({
         where: {
           workspaceGroupId_userId: {
@@ -31,6 +36,12 @@ async function editHandler(req: NextApiRequest, res: NextApiResponse) {
         },
       });
 
+      const nextLineManagerId = leadSyncEnabled
+        ? existingMember?.lineManagerId ?? null
+        : lineManagerId
+          ? BigInt(lineManagerId)
+          : null;
+
       if (existingMember) {
         await prisma.workspaceMember.update({
           where: {
@@ -40,7 +51,7 @@ async function editHandler(req: NextApiRequest, res: NextApiResponse) {
             },
           },
           data: {
-            lineManagerId: lineManagerId ? BigInt(lineManagerId) : null,
+            ...(leadSyncEnabled ? {} : { lineManagerId: nextLineManagerId }),
             timezone,
             discordId,
           },
@@ -69,7 +80,7 @@ async function editHandler(req: NextApiRequest, res: NextApiResponse) {
           data: {
             workspaceGroupId: workspaceId,
             userId: BigInt(userId),
-            lineManagerId: lineManagerId ? BigInt(lineManagerId) : null,
+            lineManagerId: leadSyncEnabled ? null : nextLineManagerId,
             timezone,
             discordId,
           },
@@ -95,6 +106,12 @@ async function editHandler(req: NextApiRequest, res: NextApiResponse) {
           birthdayMonth: birthdayMonth !== undefined ? birthdayMonth : undefined,
         },
       });
+
+      if (leadSyncEnabled && departmentIds !== undefined) {
+        await syncLineManagersFromDepartmentLeads(workspaceId, {
+          userIds: [BigInt(userId)],
+        });
+      }
 
       return res.status(200).json({
         success: true,

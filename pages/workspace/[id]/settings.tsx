@@ -112,6 +112,18 @@ export const getServerSideProps: GetServerSideProps = withPermissionCheckSsr(
       where: {
         workspaceGroupId: Number.parseInt(params.id as string),
       },
+      include: {
+        leadUser: {
+          select: {
+            userid: true,
+            username: true,
+            picture: true,
+          },
+        },
+      },
+      orderBy: {
+        name: 'asc',
+      },
     });
 
     const usersWithInfo = users.map((user) => {
@@ -145,7 +157,18 @@ export const getServerSideProps: GetServerSideProps = withPermissionCheckSsr(
           groupRoles: r.groupRoles.map((id) => id.toString()),
         })),
         departments: departments.map((d) => ({
-          ...d,
+          id: d.id,
+          name: d.name,
+          color: d.color,
+          workspaceGroupId: d.workspaceGroupId,
+          leadUserId: d.leadUserId ? Number(d.leadUserId) : null,
+          leadUser: d.leadUser
+            ? {
+                userid: Number(d.leadUser.userid),
+                username: d.leadUser.username,
+                picture: d.leadUser.picture,
+              }
+            : null,
           createdAt: d.createdAt ? d.createdAt.toISOString() : null,
           updatedAt: d.updatedAt ? d.updatedAt.toISOString() : null,
         })),
@@ -184,6 +207,7 @@ const FEATURE_FLAGS = [
   'Policies',
   'Forms',
   'Recommendations',
+  'DepartmentLeads',
 ];
 
 const SECTIONS = {

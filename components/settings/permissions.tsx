@@ -31,6 +31,7 @@ const Button: FC<Props> = (props) => {
       <Departments
         setDepartments={setDepartments}
         departments={departments}
+        users={props.users}
       />
     </div>
   );

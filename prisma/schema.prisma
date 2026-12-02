@@ -110,6 +110,7 @@ model user {
   emailVerifications        emailVerification[]
   mailMessages              mailMessage[]
   mailboxSuspended          Boolean                 @default(false)
+  ledDepartments            department[]            @relation("DepartmentLead")
 }
 
 model AuthSession {
@@ -276,14 +277,18 @@ model department {
   id                String             @id @unique @default(uuid()) @db.Uuid
   name              String
   color             String?
+  leadUserId        BigInt?
   workspaceGroupId  Int
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
   workspace         workspace          @relation(fields: [workspaceGroupId], references: [groupId])
+  leadUser          user?              @relation("DepartmentLead", fields: [leadUserId], references: [userid], onDelete: SetNull)
   departmentMembers DepartmentMember[]
   quotaDepartments  QuotaDepartment[]
   SessionType       SessionType[]      @relation("SessionTypeTodepartment")
   documents         document[]         @relation("documentTodepartment")
+
+  @@index([leadUserId])
 }
 
 model DepartmentMember {

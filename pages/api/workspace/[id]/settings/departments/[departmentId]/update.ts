@@ -1,4 +1,5 @@
 import prisma from '@/utils/database';
+import { syncLineManagersFromDepartmentLeads } from '@/utils/departmentLeads';
 import { withPermissionCheck } from '@/utils/permissionsManager';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
@@ -8,11 +9,35 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   }
 
   const { id, departmentId } = req.query;
-  const workspaceGroupId = parseInt(id as string);
-  const { name, color } = req.body;
+  const workspaceGroupId = parseInt(id as string, 10);
+  const { name, color, leadUserId } = req.body;
 
   if (!workspaceGroupId || !departmentId) {
     return res.status(400).json({ error: 'Invalid workspace or department ID' });
+  }
+
+  let nextLeadId: bigint | null | undefined = undefined;
+  if (leadUserId === null || leadUserId === '') {
+    nextLeadId = null;
+  } else if (leadUserId !== undefined) {
+    try {
+      nextLeadId = BigInt(leadUserId);
+    } catch {
+      return res.status(400).json({ error: 'Invalid lead user ID' });
+    }
+
+    const member = await prisma.workspaceMember.findUnique({
+      where: {
+        workspaceGroupId_userId: {
+          workspaceGroupId,
+          userId: nextLeadId,
+        },
+      },
+      select: { userId: true },
+    });
+    if (!member) {
+      return res.status(400).json({ error: 'Lead must be a workspace member' });
+    }
   }
 
   try {
@@ -22,12 +47,34 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
         workspaceGroupId,
       },
       data: {
-        name,
-        color,
+        ...(name !== undefined ? { name } : {}),
+        ...(color !== undefined ? { color } : {}),
+        ...(nextLeadId !== undefined ? { leadUserId: nextLeadId } : {}),
+      },
+      include: {
+        leadUser: {
+          select: { userid: true, username: true, picture: true },
+        },
       },
     });
 
-    res.status(200).json({ department });
+    if (nextLeadId !== undefined) {
+      await syncLineManagersFromDepartmentLeads(workspaceGroupId);
+    }
+
+    res.status(200).json({
+      department: {
+        ...department,
+        leadUserId: department.leadUserId ? Number(department.leadUserId) : null,
+        leadUser: department.leadUser
+          ? {
+              userid: Number(department.leadUser.userid),
+              username: department.leadUser.username,
+              picture: department.leadUser.picture,
+            }
+          : null,
+      },
+    });
   } catch (error) {
     console.error('Error updating department:', error);
     res.status(500).json({ error: 'Failed to update department' });
