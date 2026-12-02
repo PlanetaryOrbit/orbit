@@ -20,6 +20,8 @@ async function editHandler(req: NextApiRequest, res: NextApiResponse) {
       const { departmentIds, lineManagerId, timezone, birthdayDay, birthdayMonth, discordId } =
         req.body;
       const leadSyncEnabled = await isDepartmentLeadSyncEnabled(workspaceId);
+      const hasManagerUpdate = Object.prototype.hasOwnProperty.call(req.body, 'lineManagerId');
+      const nextLineManagerId = lineManagerId ? BigInt(lineManagerId) : null;
       const existingMember = await prisma.workspaceMember.findUnique({
         where: {
           workspaceGroupId_userId: {
@@ -36,12 +38,6 @@ async function editHandler(req: NextApiRequest, res: NextApiResponse) {
         },
       });
 
-      const nextLineManagerId = leadSyncEnabled
-        ? existingMember?.lineManagerId ?? null
-        : lineManagerId
-          ? BigInt(lineManagerId)
-          : null;
-
       if (existingMember) {
         await prisma.workspaceMember.update({
           where: {
@@ -51,7 +47,7 @@ async function editHandler(req: NextApiRequest, res: NextApiResponse) {
             },
           },
           data: {
-            ...(leadSyncEnabled ? {} : { lineManagerId: nextLineManagerId }),
+            ...(hasManagerUpdate ? { lineManagerId: nextLineManagerId } : {}),
             timezone,
             discordId,
           },
@@ -80,7 +76,7 @@ async function editHandler(req: NextApiRequest, res: NextApiResponse) {
           data: {
             workspaceGroupId: workspaceId,
             userId: BigInt(userId),
-            lineManagerId: leadSyncEnabled ? null : nextLineManagerId,
+            lineManagerId: hasManagerUpdate ? nextLineManagerId : null,
             timezone,
             discordId,
           },
@@ -107,7 +103,7 @@ async function editHandler(req: NextApiRequest, res: NextApiResponse) {
         },
       });
 
-      if (leadSyncEnabled && departmentIds !== undefined) {
+      if (leadSyncEnabled && departmentIds !== undefined && !hasManagerUpdate) {
         await syncLineManagersFromDepartmentLeads(workspaceId, {
           userIds: [BigInt(userId)],
         });

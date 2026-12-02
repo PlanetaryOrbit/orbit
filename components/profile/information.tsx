@@ -100,7 +100,6 @@ type InformationTabProps = {
   isAdmin?: boolean;
   canEditMembers?: boolean;
   canEditBasicInfo?: boolean;
-  departmentLeadsEnabled?: boolean;
 };
 
 const InfoRow = ({
@@ -174,7 +173,6 @@ export function InformationTab({
   isAdmin,
   canEditMembers = false,
   canEditBasicInfo = false,
-  departmentLeadsEnabled = false,
 }: InformationTabProps) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
@@ -231,9 +229,7 @@ export function InformationTab({
 
       if (editLevel >= 2) {
         updateData.departmentIds = selectedDepartments.map((d) => d.id);
-        if (!departmentLeadsEnabled) {
-          updateData.lineManagerId = selectedManager?.userid || null;
-        }
+        updateData.lineManagerId = selectedManager?.userid || null;
       }
 
       if (editLevel >= 1) {
@@ -562,9 +558,9 @@ export function InformationTab({
 
         <InfoRow
           label='Line manager'
-          locked={(editLevel < 2 || departmentLeadsEnabled) && editing}
+          locked={editLevel < 2 && editing}
         >
-          {editing && editLevel >= 2 && !departmentLeadsEnabled ? (
+          {editing && editLevel >= 2 ? (
             <Combobox
               value={selectedManager}
               onChange={setSelectedManager}
@@ -627,38 +623,24 @@ export function InformationTab({
               </div>
             </Combobox>
           ) : selectedManager || initialLineManager ? (
-            <div className='space-y-1'>
-              <div className='flex items-center gap-2'>
-                <div
-                  className={`h-6 w-6 shrink-0 overflow-hidden rounded-full ${getRandomBg(
-                    (selectedManager || initialLineManager)?.userid || '',
-                  )}`}
-                >
-                  <img
-                    src={`/api/user/${(selectedManager || initialLineManager)?.userid}/avatar`}
-                    className='h-6 w-6 object-cover'
-                    alt={(selectedManager || initialLineManager)?.username}
-                  />
-                </div>
-                <p className='text-sm text-zinc-900 dark:text-white'>
-                  {(selectedManager || initialLineManager)?.username}
-                </p>
+            <div className='flex items-center gap-2'>
+              <div
+                className={`h-6 w-6 shrink-0 overflow-hidden rounded-full ${getRandomBg(
+                  (selectedManager || initialLineManager)?.userid || '',
+                )}`}
+              >
+                <img
+                  src={`/api/user/${(selectedManager || initialLineManager)?.userid}/avatar`}
+                  className='h-6 w-6 object-cover'
+                  alt={(selectedManager || initialLineManager)?.username}
+                />
               </div>
-              {departmentLeadsEnabled && editing && (
-                <p className='text-xs text-zinc-500 dark:text-zinc-400'>
-                  Set by department lead
-                </p>
-              )}
+              <p className='text-sm text-zinc-900 dark:text-white'>
+                {(selectedManager || initialLineManager)?.username}
+              </p>
             </div>
           ) : (
-            <div className='space-y-1'>
-              <NullValue label='Not assigned' />
-              {departmentLeadsEnabled && editing && (
-                <p className='text-xs text-zinc-500 dark:text-zinc-400'>
-                  Set by department lead
-                </p>
-              )}
-            </div>
+            <NullValue label='Not assigned' />
           )}
         </InfoRow>
 

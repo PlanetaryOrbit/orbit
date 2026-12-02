@@ -252,29 +252,6 @@ export const getServerSideProps = withPermissionCheckSsr(async ({ query, req }) 
         : false;
   }
 
-  const departmentLeadsConfig = await prisma.config.findFirst({
-    where: {
-      workspaceGroupId: parseInt(query.id as string),
-      key: 'department_leads',
-    },
-  });
-
-  let departmentLeadsEnabled = false;
-  if (departmentLeadsConfig?.value) {
-    let val = departmentLeadsConfig.value;
-    if (typeof val === 'string') {
-      try {
-        val = JSON.parse(val);
-      } catch {
-        val = {};
-      }
-    }
-    departmentLeadsEnabled =
-      typeof val === 'object' && val !== null && 'enabled' in val
-        ? ((val as { enabled?: boolean }).enabled ?? false)
-        : false;
-  }
-
   const notices = await prisma.inactivityNotice.findMany({
     where: {
       userId: BigInt(query?.uid as string),
@@ -699,7 +676,6 @@ export const getServerSideProps = withPermissionCheckSsr(async ({ query, req }) 
       lineManager,
       allMembers,
       noticesEnabled,
-      departmentLeadsEnabled,
       canManageMembers: hasManageMembersPermission,
       canManageNotices: hasManageNoticesPermission,
       canApproveNotices: hasApproveNoticesPermission,
@@ -777,7 +753,6 @@ type pageProps = {
     picture: string;
   }>;
   noticesEnabled: boolean;
-  departmentLeadsEnabled: boolean;
   canManageMembers: boolean;
   canManageNotices: boolean;
   canApproveNotices: boolean;
@@ -821,7 +796,6 @@ const Profile: pageWithLayout<pageProps> = ({
   lineManager,
   allMembers,
   noticesEnabled,
-  departmentLeadsEnabled,
   canManageMembers,
   canEditBasicInfo,
   canManageNotices,
@@ -1273,7 +1247,6 @@ const Profile: pageWithLayout<pageProps> = ({
                     isAdmin={isAdmin}
                     canEditBasicInfo={canEditBasicInfo}
                     canEditMembers={canManageMembers}
-                    departmentLeadsEnabled={departmentLeadsEnabled}
                   />
                 </Tab.Panel>
                 <Tab.Panel>
