@@ -58,8 +58,10 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
       },
     });
 
-    if (nextLeadId !== undefined) {
-      await syncLineManagersFromDepartmentLeads(workspaceGroupId);
+    if (nextLeadId != null) {
+      await syncLineManagersFromDepartmentLeads(workspaceGroupId, {
+        departmentIds: [departmentId as string],
+      });
     }
 
     res.status(200).json({

@@ -10,20 +10,31 @@ export async function isDepartmentLeadSyncEnabled(workspaceGroupId: number): Pro
 
 export async function syncLineManagersFromDepartmentLeads(
   workspaceGroupId: number,
-  opts?: { userIds?: bigint[] },
+  opts?: { userIds?: bigint[]; departmentIds?: string[] },
 ): Promise<number> {
   if (!(await isDepartmentLeadSyncEnabled(workspaceGroupId))) return 0;
 
   const departments = await prisma.department.findMany({
-    where: { workspaceGroupId },
+    where: {
+      workspaceGroupId,
+      leadUserId: { not: null },
+      ...(opts?.departmentIds?.length ? { id: { in: opts.departmentIds } } : {}),
+    },
     select: { id: true, name: true, leadUserId: true },
     orderBy: { name: 'asc' },
   });
+
+  if (departments.length === 0) return 0;
+
+  const targetDeptIds = departments.map((department) => department.id);
 
   const members = await prisma.workspaceMember.findMany({
     where: {
       workspaceGroupId,
       ...(opts?.userIds?.length ? { userId: { in: opts.userIds } } : {}),
+      departmentMembers: {
+        some: { departmentId: { in: targetDeptIds } },
+      },
     },
     select: {
       userId: true,
@@ -35,8 +46,6 @@ export async function syncLineManagersFromDepartmentLeads(
   let updated = 0;
 
   for (const member of members) {
-    if (member.departmentMembers.length === 0) continue;
-
     const memberDeptIds = new Set(member.departmentMembers.map((entry) => entry.departmentId));
     let nextLead: bigint | null = null;
 
@@ -47,6 +56,7 @@ export async function syncLineManagersFromDepartmentLeads(
       break;
     }
 
+    if (nextLead == null) continue;
     if (member.lineManagerId === nextLead) continue;
 
     await prisma.workspaceMember.update({

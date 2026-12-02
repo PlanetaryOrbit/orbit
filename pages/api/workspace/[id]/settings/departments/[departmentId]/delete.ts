@@ -1,5 +1,4 @@
 import prisma from '@/utils/database';
-import { syncLineManagersFromDepartmentLeads } from '@/utils/departmentLeads';
 import { withPermissionCheck } from '@/utils/permissionsManager';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
@@ -29,8 +28,6 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
         workspaceGroupId,
       },
     });
-
-    await syncLineManagersFromDepartmentLeads(workspaceGroupId);
 
     res.status(200).json({ success: true });
   } catch (error) {
