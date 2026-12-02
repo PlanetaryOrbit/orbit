@@ -41,7 +41,7 @@ const Login: NextPage = () => {
 
   const handleSignedIn = (session: LoginState) => {
     setLogin(session);
-    Router.push('/');
+      Router.push('/');
   };
 
   const showSignIn = () => {

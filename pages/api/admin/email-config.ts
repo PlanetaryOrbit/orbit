@@ -2,6 +2,8 @@ import { AuthenticatedRequest, withAuth } from '@/lib/withAuth';
 import { validateCsrf } from '@/utils/csrf';
 import prisma from '@/utils/database';
 import { EMAIL_CONFIG_KEYS, getEmailConfig, invalidateEmailConfigCache } from '@/utils/email';
+import { normalizeDomain } from '@/utils/mailbox/address';
+import { invalidateMailboxConfigCache } from '@/utils/mailbox/config';
 import type { NextApiResponse } from 'next';
 
 const REDACTED_SECRET = '••••••••';
@@ -18,14 +20,16 @@ function isValidSender(value: string): boolean {
 function envManaged(): boolean {
   return Boolean(
     process.env.EMAIL_PROVIDER ||
-      process.env.PB_API_KEY ||
-      process.env.PB_FROM ||
-      process.env.SMTP_HOST ||
-      process.env.SMTP_PORT ||
-      process.env.SMTP_SECURE ||
-      process.env.SMTP_USER ||
-      process.env.SMTP_PASS ||
-      process.env.SMTP_FROM,
+    process.env.PB_API_KEY ||
+    process.env.PB_FROM ||
+    process.env.SMTP_HOST ||
+    process.env.SMTP_PORT ||
+    process.env.SMTP_SECURE ||
+    process.env.SMTP_USER ||
+    process.env.SMTP_PASS ||
+    process.env.SMTP_FROM ||
+    process.env.USER_EMAIL_DOMAIN ||
+    process.env.PB_WEBHOOK_SECRET,
   );
 }
 
@@ -50,6 +54,8 @@ function envPayload() {
     smtpSecure: process.env.SMTP_SECURE === 'true',
     smtpUser: process.env.SMTP_USER || '',
     smtpPass: process.env.SMTP_PASS ? REDACTED_SECRET : '',
+    userDomain: process.env.USER_EMAIL_DOMAIN || '',
+    webhookSecret: process.env.PB_WEBHOOK_SECRET ? REDACTED_SECRET : '',
   };
 }
 
@@ -101,6 +107,11 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
       smtpSecure: map.emailSmtpSecure === true,
       smtpUser: typeof map.emailSmtpUser === 'string' ? map.emailSmtpUser : '',
       smtpPass: map.emailSmtpPass ? REDACTED_SECRET : '',
+      userDomain:
+        typeof map.emailUserDomain === 'string' && map.emailUserDomain
+          ? map.emailUserDomain
+          : env.userDomain,
+      webhookSecret: map.emailPbWebhookSecret ? REDACTED_SECRET : env.webhookSecret,
       activeProvider: active.provider,
       activeFrom: active.from,
       activeSource: active.source,
@@ -125,6 +136,8 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
       smtpSecure,
       smtpUser,
       smtpPass,
+      userDomain,
+      webhookSecret,
     } = req.body ?? {};
 
     if (provider !== '' && provider !== 'postbound' && provider !== 'smtp') {
@@ -133,6 +146,12 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
 
     if (typeof from === 'string' && from.trim() && !isValidSender(from.trim())) {
       return res.status(400).json({ success: false, error: 'The sender address is not valid' });
+    }
+
+    const hasDomain = typeof userDomain === 'string' && userDomain.trim() !== '';
+    const domain = hasDomain ? normalizeDomain(userDomain) : '';
+    if (domain === null) {
+      return res.status(400).json({ success: false, error: 'The mailbox domain is not valid' });
     }
 
     const port = Number.parseInt(String(smtpPort ?? ''), 10);
@@ -146,6 +165,11 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
       { key: 'emailSmtpSecure', value: smtpSecure === true },
       { key: 'emailSmtpUser', value: typeof smtpUser === 'string' ? smtpUser.trim() : '' },
       { key: 'emailSmtpPass', value: typeof smtpPass === 'string' ? smtpPass : '' },
+      { key: 'emailUserDomain', value: domain },
+      {
+        key: 'emailPbWebhookSecret',
+        value: typeof webhookSecret === 'string' ? webhookSecret.trim() : '',
+      },
     ];
 
     try {
@@ -162,6 +186,7 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
       );
 
       invalidateEmailConfigCache();
+      invalidateMailboxConfigCache();
 
       return res.json({ success: true });
     } catch (error) {

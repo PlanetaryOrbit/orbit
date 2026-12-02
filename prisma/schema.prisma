@@ -108,6 +108,7 @@ model user {
   promotionRecommendationsReviewed promotionRecommendation[] @relation("RecommendationReviewer")
   media                     media[]
   emailVerifications        emailVerification[]
+  mailMessages              mailMessage[]
 }
 
 model AuthSession {
@@ -172,6 +173,27 @@ model emailVerification {
 
   @@index([userId])
   @@index([email])
+}
+
+model mailMessage {
+  id          String   @id @default(cuid())
+  userId      BigInt
+  direction   String
+  providerId  String
+  messageId   String?
+  fromAddress String
+  toAddresses Json
+  ccAddresses Json
+  subject     String
+  text        String?
+  html        String?
+  attachments Json
+  read        Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  user        user     @relation(fields: [userId], references: [userid], onDelete: Cascade)
+
+  @@unique([userId, direction, providerId])
+  @@index([userId, direction, createdAt])
 }
 
 model pendingVerification {

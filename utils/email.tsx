@@ -4,6 +4,7 @@ import { render } from "react-email";
 
 import EmailShell, { EmailShellProps, baseUrl } from "@/emails/shell";
 import prisma from "@/utils/database";
+import { POSTBOUND_API_URL } from "@/utils/postbound";
 
 export interface SendEmailOptions extends EmailShellProps {
   to: string | string[];
@@ -35,9 +36,10 @@ export interface EmailConfig {
   source: "env" | "instance" | "none";
 }
 
-interface OutgoingMessage {
+export interface OutgoingMessage {
   from: string;
   to: string | string[];
+  cc?: string[];
   subject: string;
   html: string;
   text: string;
@@ -55,6 +57,8 @@ export const EMAIL_CONFIG_KEYS = [
   "emailSmtpSecure",
   "emailSmtpUser",
   "emailSmtpPass",
+  "emailUserDomain",
+  "emailPbWebhookSecret",
 ] as const;
 
 const CONFIG_CACHE_TTL_MS = 30_000;
@@ -225,13 +229,14 @@ export function isEmailConfigured(config: EmailConfig): boolean {
   return false;
 }
 
-async function sendViaPostbound(msg: OutgoingMessage, apiKey: string): Promise<string> {
+export async function sendViaPostbound(msg: OutgoingMessage, apiKey: string): Promise<string> {
   try {
     const { data } = await axios.post<{ id: string }>(
-      "https://api.postbound.app/emails",
+      `${POSTBOUND_API_URL}/emails`,
       {
         from: msg.from,
         to: msg.to,
+        cc: msg.cc,
         subject: msg.subject,
         html: msg.html,
         text: msg.text,
@@ -282,6 +287,7 @@ async function sendViaSmtp(msg: OutgoingMessage, smtp: SmtpConfig): Promise<stri
   const info = await getTransporter(smtp).sendMail({
     from: smtp.from ?? msg.from,
     to: msg.to,
+    cc: msg.cc,
     subject: msg.subject,
     html: msg.html,
     text: msg.text,

@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  IconCheck,
-  IconLoader2,
-  IconMail,
-  IconSend,
-} from "@tabler/icons-react";
-import clsx from "clsx";
+import { IconLoader2, IconSend } from "@tabler/icons-react";
 import {
   forwardRef,
   useCallback,
@@ -16,6 +10,9 @@ import {
   useState,
 } from "react";
 import { toast } from "react-hot-toast";
+
+import { inputClass, labelClass } from "./fieldStyles";
+import MailboxSettings from "./MailboxSettings";
 
 export interface EmailSettingsHandle {
   save: () => Promise<boolean>;
@@ -41,23 +38,12 @@ type EmailConfigResponse = {
   smtpSecure?: boolean;
   smtpUser?: string;
   smtpPass?: string;
+  userDomain?: string;
+  webhookSecret?: string;
   activeProvider?: string;
   activeSource?: string;
   error?: string;
 };
-
-const inputClass = clsx(
-  "w-full rounded-xl border px-3 py-2 text-sm transition-colors",
-  "border-zinc-200 bg-white text-zinc-900 shadow-sm outline-none",
-  "dark:border-zinc-700 dark:bg-zinc-800 dark:text-white",
-  "placeholder-zinc-400 dark:placeholder-zinc-500",
-  "focus:border-primary/40 focus:ring-2 focus:ring-primary/20",
-  "hover:border-zinc-300 dark:hover:border-zinc-600",
-  "disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-400 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500",
-);
-
-const labelClass =
-  "mb-1.5 block text-xs font-semibold text-zinc-600 dark:text-zinc-400";
 
 const EmailSettings = forwardRef<EmailSettingsHandle, EmailSettingsProps>(
   ({ triggerToast = toast, onDirtyChange, onLockedChange }, ref) => {
@@ -76,6 +62,8 @@ const EmailSettings = forwardRef<EmailSettingsHandle, EmailSettingsProps>(
     const [smtpSecure, setSmtpSecure] = useState(false);
     const [smtpUser, setSmtpUser] = useState("");
     const [smtpPass, setSmtpPass] = useState("");
+    const [userDomain, setUserDomain] = useState("");
+    const [webhookSecret, setWebhookSecret] = useState("");
     const [testTo, setTestTo] = useState("");
 
     // Snapshot of last-saved values, used for dirty detection.
@@ -88,6 +76,8 @@ const EmailSettings = forwardRef<EmailSettingsHandle, EmailSettingsProps>(
       smtpSecure: false,
       smtpUser: "",
       smtpPass: "",
+      userDomain: "",
+      webhookSecret: "",
     });
 
     const computeDirty = useCallback(
@@ -99,7 +89,9 @@ const EmailSettings = forwardRef<EmailSettingsHandle, EmailSettingsProps>(
         smtpPort !== savedRef.current.smtpPort ||
         smtpSecure !== savedRef.current.smtpSecure ||
         smtpUser !== savedRef.current.smtpUser ||
-        smtpPass !== savedRef.current.smtpPass,
+        smtpPass !== savedRef.current.smtpPass ||
+        userDomain !== savedRef.current.userDomain ||
+        webhookSecret !== savedRef.current.webhookSecret,
       [
         provider,
         from,
@@ -109,6 +101,8 @@ const EmailSettings = forwardRef<EmailSettingsHandle, EmailSettingsProps>(
         smtpSecure,
         smtpUser,
         smtpPass,
+        userDomain,
+        webhookSecret,
       ],
     );
 
@@ -129,6 +123,8 @@ const EmailSettings = forwardRef<EmailSettingsHandle, EmailSettingsProps>(
       setSmtpSecure(Boolean(data.smtpSecure));
       setSmtpUser(data.smtpUser ?? "");
       setSmtpPass(data.smtpPass ?? "");
+      setUserDomain(data.userDomain ?? "");
+      setWebhookSecret(data.webhookSecret ?? "");
       savedRef.current = {
         provider: data.provider ?? "",
         from: data.from ?? "",
@@ -138,6 +134,8 @@ const EmailSettings = forwardRef<EmailSettingsHandle, EmailSettingsProps>(
         smtpSecure: Boolean(data.smtpSecure),
         smtpUser: data.smtpUser ?? "",
         smtpPass: data.smtpPass ?? "",
+        userDomain: data.userDomain ?? "",
+        webhookSecret: data.webhookSecret ?? "",
       };
     };
 
@@ -185,6 +183,8 @@ const EmailSettings = forwardRef<EmailSettingsHandle, EmailSettingsProps>(
             smtpSecure,
             smtpUser,
             smtpPass,
+            userDomain,
+            webhookSecret,
           }),
         });
         const data = await response.json();
@@ -209,6 +209,8 @@ const EmailSettings = forwardRef<EmailSettingsHandle, EmailSettingsProps>(
       smtpSecure,
       smtpUser,
       smtpPass,
+      userDomain,
+      webhookSecret,
       load,
       triggerToast,
     ]);
@@ -401,6 +403,17 @@ const EmailSettings = forwardRef<EmailSettingsHandle, EmailSettingsProps>(
               </div>
             </div>
           </div>
+        ) : null}
+
+        {provider === "postbound" ||
+        (envManaged && envProvider === "postbound") ? (
+          <MailboxSettings
+            domain={userDomain}
+            webhookSecret={webhookSecret}
+            disabled={locked}
+            onDomainChange={setUserDomain}
+            onWebhookSecretChange={setWebhookSecret}
+          />
         ) : null}
 
         {!envManaged ? (

@@ -56,6 +56,7 @@ const VALID_PERMISSIONS = [
   'add_alliance_visits',
   'edit_alliance_visits',
   'delete_alliance_visits',
+  'use_mail',
   'admin',
   'reset_activity',
   'view_audit_logs',

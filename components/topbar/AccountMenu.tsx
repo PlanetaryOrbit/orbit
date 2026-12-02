@@ -1,4 +1,5 @@
 import { useAccountActions } from '@/hooks/useAccountActions';
+import { useMailSummary } from '@/hooks/useMailSummary';
 import { useOAuthConfig } from '@/hooks/useOAuthConfig';
 import { loginState } from '@/state';
 import { Menu } from '@headlessui/react';
@@ -7,6 +8,7 @@ import {
   IconCrown,
   IconDevices,
   IconLogout,
+  IconMail,
   IconSettings,
   IconTrash,
 } from '@tabler/icons-react';
@@ -30,6 +32,7 @@ export default function AccountMenu({ onOpenSessions }: AccountMenuProps) {
   const login = useRecoilValue(loginState);
   const router = useRouter();
   const oauth = useOAuthConfig();
+  const mail = useMailSummary();
   const { logout, deleteAccount, linkProvider, unlinkProvider } = useAccountActions();
 
   const providers = LINKABLE_PROVIDERS.filter(({ id }) => oauth[id].available);
@@ -104,6 +107,19 @@ export default function AccountMenu({ onOpenSessions }: AccountMenuProps) {
 
                 <MenuDivider />
 
+                {mail.enabled && (
+                  <MenuRow
+                    icon={
+                      <IconMail
+                        className={ICON_CLASS}
+                        stroke={ICON_STROKE}
+                      />
+                    }
+                    label='Mail'
+                    detail={mail.unread > 0 ? `${mail.unread} new` : undefined}
+                    onClick={() => router.push('/mail')}
+                  />
+                )}
                 <MenuRow
                   icon={
                     <IconSettings

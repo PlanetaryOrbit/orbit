@@ -242,6 +242,9 @@ const RolesManager: FC<Props> = ({ roles, setRoles, grouproles }) => {
       'Edit visits': 'edit_alliance_visits',
       'Delete visits': 'delete_alliance_visits',
     },
+    Mail: {
+      'Use mailbox': 'use_mail',
+    },
     Settings: {
       'Admin (Manage workspace)': 'admin',
       'Reset activity': 'reset_activity',
