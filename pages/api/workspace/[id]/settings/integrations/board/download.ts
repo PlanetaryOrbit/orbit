@@ -10,6 +10,11 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 
 export default withPermissionCheck(handler, 'admin');
 
+function boardExists() {
+  const filePath = path.join(process.cwd(), 'planetaryboard.rbxmx');
+  return fs.existsSync(filePath)
+}
+
 export async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'GET') {
     return res.status(405).json({ success: false, error: 'Method not allowed' });
@@ -31,9 +36,9 @@ export async function handler(req: NextApiRequest, res: NextApiResponse) {
   }
 
   let xml_string: string;
-  const isVercel = !!process.env.VERCEL_URL;
+  const fileSystemExists = boardExists();
 
-  if (isVercel) {
+  if (!fileSystemExists) {
     try {
       const response = await axios.get(
         'https://raw.githubusercontent.com/PlanetaryOrbit/orbit/refs/heads/main/planetaryboard.rbxmx',
@@ -54,6 +59,7 @@ export async function handler(req: NextApiRequest, res: NextApiResponse) {
   } else {
     try {
       const filePath = path.join(process.cwd(), 'planetaryboard.rbxmx');
+      console.log(fs.existsSync(filePath))
       xml_string = fs.readFileSync(filePath, { encoding: 'utf8' });
     } catch (error) {
       console.error('Failed to read local XML file:', error);
@@ -74,8 +80,7 @@ export async function handler(req: NextApiRequest, res: NextApiResponse) {
   }
 
   const host =
-    process.env.PLANETARY_CLOUD_URL || process.env.NEXTAUTH_URL || process.env.PUBLIC_URL;
-  process.env.VERCEL_URL || req.headers.host;
+    process.env.PLANETARY_CLOUD_URL || process.env.NEXTAUTH_URL || process.env.PUBLIC_URL || req.headers.host;
 
   if (!host) {
     console.error('No host available to construct URL');
