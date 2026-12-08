@@ -78,6 +78,9 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
       },
     });
   } catch (error) {
+    if ((error as { code?: string })?.code === 'P2025') {
+      return res.status(404).json({ error: 'Department not found' });
+    }
     console.error('Error updating department:', error);
     res.status(500).json({ error: 'Failed to update department' });
   }
