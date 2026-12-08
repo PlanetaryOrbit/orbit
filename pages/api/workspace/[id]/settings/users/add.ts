@@ -101,6 +101,23 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
   const targetUserId = userid;
   const workspaceGroupId = parseInt(req.query.id as string);
 
+  const existingBan = await prisma.workspaceBan.findUnique({
+    where: {
+      workspaceGroupId_userId: {
+        workspaceGroupId,
+        userId: targetUserId,
+      },
+    },
+    select: { id: true },
+  });
+
+  if (existingBan) {
+    return res.status(400).json({
+      success: false,
+      error: 'This user is banned from the workspace. Unban them before adding them back.',
+    });
+  }
+
   const role = await prisma.role.findFirst({
     where: {
       workspaceGroupId,

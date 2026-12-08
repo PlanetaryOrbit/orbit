@@ -12,6 +12,7 @@ type Data = {
   leaderboardRole?: any;
   privateServerEnabled?: boolean;
   studioEnabled?: boolean;
+  workspaceBansEnabled?: boolean;
   idleTimeEnabled?: boolean;
 };
 
@@ -40,6 +41,7 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
     leaderboardRole: activityconfig?.leaderboardRole,
     privateServerEnabled: activityconfig?.privateServerEnabled,
     studioEnabled: activityconfig?.studioEnabled,
+    workspaceBansEnabled: activityconfig?.workspaceBansEnabled,
     success: true,
   });
 }

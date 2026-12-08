@@ -123,6 +123,7 @@ const Activity: FC<props> = (props) => {
   const [scheduleEnabled, setScheduleEnabled] = useState(false);
   const [privateServerEnabled, setPrivateServerEnabled] = useState(false);
   const [studioEnabled, setStudioEnabled] = useState(false);
+  const [workspaceBansEnabled, setWorkspaceBansEnabled] = useState(false);
   const [scheduleDay, setScheduleDay] = useState<string>('monday');
   const [scheduleFrequency, setScheduleFrequency] = useState<string>('weekly');
   const router = useRouter();
@@ -136,6 +137,7 @@ const Activity: FC<props> = (props) => {
         setSelectedLRole(res.data.leaderboardRole);
         setPrivateServerEnabled(res.data.privateServerEnabled);
         setStudioEnabled(res.data.studioEnabled);
+        setWorkspaceBansEnabled(Boolean(res.data.workspaceBansEnabled));
       }
     })();
   }, []);
@@ -273,6 +275,24 @@ const Activity: FC<props> = (props) => {
     } catch (error: any) {
       setStudioEnabled(previous);
       triggerToast.error('Failed to update studio tracking.');
+    }
+  };
+
+  const updateWorkspaceBans = async (enabled: boolean) => {
+    const previous = workspaceBansEnabled;
+    setWorkspaceBansEnabled(enabled);
+    try {
+      const req = await axios.post(
+        `/api/workspace/${workspace.groupId}/settings/activity/setbans`,
+        { enabled: enabled },
+      );
+      if (req.status === 200) {
+        setWorkspaceBansEnabled(Boolean(req.data.enabled));
+        triggerToast.success('Updated workspace bans tracking!');
+      }
+    } catch (error: any) {
+      setWorkspaceBansEnabled(previous);
+      triggerToast.error('Failed to update workspace bans tracking.');
     }
   };
 
@@ -417,9 +437,8 @@ const Activity: FC<props> = (props) => {
                 <ToggleRow
                   title='Workspace Bans'
                   hint="Enable it if you don't want the tracker to track staff who are banned from the workspace."
-                  checked={false}
-                  disabled
-                  badge='Coming soon'
+                  checked={workspaceBansEnabled}
+                  onChange={() => updateWorkspaceBans(!workspaceBansEnabled)}
                 />
               </div>
 

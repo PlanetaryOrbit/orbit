@@ -3,6 +3,7 @@ import { clearSessionCookie } from '@/utils/authCookies';
 import { getConfig } from '@/utils/configEngine';
 import prisma from '@/utils/database';
 import { getSessionByToken } from '@/utils/session';
+import { isUserBanned } from '@/utils/workspaceBans';
 import * as cookie from 'cookie';
 import type {
   NextApiHandler,
@@ -119,6 +120,18 @@ export function withAuth(
       authReq.session = {
         userid: BigInt(session.userId),
       } as AuthenticatedRequest['session'];
+
+      const workspaceId =
+        typeof req.query.id === 'string' && req.url?.startsWith('/api/workspace/')
+          ? Number(req.query.id)
+          : NaN;
+
+      if (Number.isFinite(workspaceId) && (await isUserBanned(workspaceId, session.userId))) {
+        return res.status(403).json({
+          success: false,
+          error: 'Banned from this workspace',
+        });
+      }
 
       return handler(authReq, res);
     } catch (error) {
@@ -246,6 +259,17 @@ export function withAuthSsr<
         token,
         session,
       };
+
+      const workspaceId = Number(context.query.id);
+
+      if (Number.isFinite(workspaceId) && (await isUserBanned(workspaceId, session.userId))) {
+        return {
+          redirect: {
+            destination: '/',
+            permanent: false,
+          },
+        };
+      }
 
       return handler(context as any);
     } catch (error) {

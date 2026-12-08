@@ -528,7 +528,7 @@ const RolesManager: FC<Props> = ({ roles, setRoles, grouproles }) => {
   };
 
   return (
-    <div className='mt-6 space-y-5'>
+    <div className='space-y-5'>
       <div className='rounded-2xl bg-white p-4 shadow-[0_1px_3px_0_rgb(0,0,0,0.06),0_1px_2px_-1px_rgb(0,0,0,0.04)] sm:p-5 dark:bg-zinc-900/70 dark:shadow-zinc-950/30'>
         <div className='space-y-4'>
           <div className='min-w-0'>

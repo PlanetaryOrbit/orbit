@@ -28,6 +28,9 @@ const ACTION_LABELS: Record<string, string> = {
   'resignation.approve': 'Resignation approved',
   'resignation.deny': 'Resignation denied',
   'resignation.cancel': 'Resignation removed',
+  'settings.bans.create': 'Workspace ban added',
+  'settings.bans.remove': 'Workspace ban removed',
+  'settings.activity.workspacebans.update': 'Workspace bans tracking updated',
 };
 
 export const PERMISSION_LABELS: Record<string, string> = {

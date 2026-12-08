@@ -4,6 +4,7 @@ import prisma from '@/utils/database';
 import { checkSpecificUser } from '@/utils/permissionsManager';
 import { generateSessionTimeMessage } from '@/utils/sessionMessage';
 import { getUsername, getThumbnail } from '@/utils/userinfoEngine';
+import { isUserBanned } from '@/utils/workspaceBans';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import * as noblox from 'noblox.js';
 
@@ -110,6 +111,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       }
 
       const parsedConfig = JSON.parse(JSON.stringify(config.value));
+
+      if (type === 'create' && parsedConfig.workspaceBansEnabled) {
+        const banned = await isUserBanned(groupId, userid);
+
+        if (banned) {
+          return res.status(200).json({
+            success: true,
+            error: 'User is banned from the workspace',
+          });
+        }
+      }
 
       const rankCacheKey = `roblox:rank:${groupId}:${userid}`;
 

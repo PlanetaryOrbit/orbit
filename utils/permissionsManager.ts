@@ -317,6 +317,8 @@ export function withPermissionCheck(handler: AuthHandler, permission?: string | 
       now - cached.timestamp < PERMISSIONS_CACHE_DURATION
     ) {
       const cachedData = cached.data;
+      if (cachedData.banned)
+        return res.status(403).json({ success: false, error: 'Banned from this workspace' });
       if (cachedData.isAdmin) return handler(req, res);
       if (!permission) return handler(req, res);
       const permissions = Array.isArray(permission) ? permission : [permission];
@@ -330,9 +332,14 @@ export function withPermissionCheck(handler: AuthHandler, permission?: string | 
       include: {
         roles: { where: { workspaceGroupId: workspaceId } },
         workspaceMemberships: { where: { workspaceGroupId: workspaceId } },
+        workspaceBans: { where: { workspaceGroupId: workspaceId }, select: { id: true } },
       },
     });
     if (!user) return res.status(401).json({ success: false, error: 'Unauthorized' });
+
+    const banned = user.workspaceBans.length > 0;
+    if (banned)
+      return res.status(403).json({ success: false, error: 'Banned from this workspace' });
 
     // Stale roles must not recreate membership; an existing workspaceMember is required.
     const membership = user.workspaceMemberships[0];
@@ -344,7 +351,7 @@ export function withPermissionCheck(handler: AuthHandler, permission?: string | 
     // A role change during this lookup invalidated the cache; do not republish stale data.
     if ((permissionGenerations.get(workspaceId) ?? 0) === generation) {
       permissionsCache.set(cacheKey, {
-        data: { permissions: userrole?.permissions || [], isAdmin },
+        data: { permissions: userrole?.permissions || [], isAdmin, banned },
         timestamp: now,
         generation,
       });
@@ -406,6 +413,7 @@ export function withPermissionCheckSsr(
       now - cached.timestamp < PERMISSIONS_CACHE_DURATION
     ) {
       const cachedData = cached.data;
+      if (cachedData.banned) return { redirect: { destination: '/', permanent: false } };
       if (cachedData.isAdmin) return handler(context);
       if (!permission) return handler(context);
       const permissions = Array.isArray(permission) ? permission : [permission];
@@ -419,9 +427,14 @@ export function withPermissionCheckSsr(
       include: {
         roles: { where: { workspaceGroupId: workspaceId } },
         workspaceMemberships: { where: { workspaceGroupId: workspaceId } },
+        workspaceBans: { where: { workspaceGroupId: workspaceId }, select: { id: true } },
       },
     });
     if (!user) return { redirect: { destination: '/', permanent: false } };
+
+    if (user.workspaceBans.length > 0) {
+      return { redirect: { destination: '/', permanent: false } };
+    }
 
     // Stale roles must not recreate membership; an existing workspaceMember is required.
     const membership = user.workspaceMemberships[0];
@@ -432,7 +445,7 @@ export function withPermissionCheckSsr(
 
     if ((permissionGenerations.get(workspaceId) ?? 0) === generation) {
       permissionsCache.set(cacheKey, {
-        data: { permissions: userrole?.permissions || [], isAdmin },
+        data: { permissions: userrole?.permissions || [], isAdmin, banned: false },
         timestamp: now,
         generation,
       });
@@ -1044,10 +1057,20 @@ export async function syncGroupMembers(groupID: number): Promise<{
   }
 
   const userRoleMap = await buildGroupCache(groupID, trackedRanks);
+  const bannedIds = new Set(
+    (
+      await prisma.workspaceBan.findMany({
+        where: { workspaceGroupId: groupID },
+        select: { userId: true },
+      })
+    ).map((ban) => Number(ban.userId)),
+  );
   let added = 0;
   let updated = 0;
 
   for (const [userId, { robloxRoleId, username, picture }] of userRoleMap.entries()) {
+    if (bannedIds.has(userId)) continue;
+
     const workspaceRole = orbitRoleByRobloxId.get(robloxRoleId);
     if (!workspaceRole) continue;
 
@@ -1128,7 +1151,17 @@ export async function syncGroupMembers(groupID: number): Promise<{
 
 export async function checkSpecificUser(userID: number | bigint) {
   const ws = await prisma.workspace.findMany({});
+  const bannedWorkspaces = new Set(
+    (
+      await prisma.workspaceBan.findMany({
+        where: { userId: BigInt(userID) },
+        select: { workspaceGroupId: true },
+      })
+    ).map((ban) => ban.workspaceGroupId),
+  );
   for (const w of ws) {
+    if (bannedWorkspaces.has(w.groupId)) continue;
+
     await delay(500); // Delay between workspace checks
 
     const rankId = await retryNobloxRequest(() =>

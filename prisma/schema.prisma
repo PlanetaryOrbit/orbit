@@ -38,6 +38,23 @@ model workspace {
   policyLinks          PolicyShareableLink[]
   staffResignations    staffResignation[]
   promotionRecommendations promotionRecommendation[]
+  bans                 workspaceBan[]
+}
+
+model workspaceBan {
+  id               String    @id @default(cuid())
+  workspaceGroupId Int
+  userId           BigInt
+  bannedById       BigInt?
+  reason           String?
+  createdAt        DateTime  @default(now())
+  workspace        workspace @relation(fields: [workspaceGroupId], references: [groupId], onDelete: Cascade)
+  user             user      @relation("WorkspaceBanTarget", fields: [userId], references: [userid], onDelete: Cascade)
+  bannedBy         user?     @relation("WorkspaceBanActor", fields: [bannedById], references: [userid], onDelete: SetNull)
+
+  @@unique([workspaceGroupId, userId])
+  @@index([workspaceGroupId, createdAt(sort: Desc)])
+  @@index([userId])
 }
 
 model config {
@@ -111,6 +128,8 @@ model user {
   mailMessages              mailMessage[]
   mailboxSuspended          Boolean                 @default(false)
   ledDepartments            department[]            @relation("DepartmentLead")
+  workspaceBans             workspaceBan[]          @relation("WorkspaceBanTarget")
+  workspaceBansIssued       workspaceBan[]          @relation("WorkspaceBanActor")
 }
 
 model AuthSession {

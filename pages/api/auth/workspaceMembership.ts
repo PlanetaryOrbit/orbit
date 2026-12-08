@@ -30,6 +30,11 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
                 workspace: true,
               },
             },
+            workspaceBans: {
+              select: {
+                workspaceGroupId: true,
+              },
+            },
           },
         });
 
@@ -37,12 +42,16 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
           throw new Error('User not found');
         }
 
-        return user.workspaceMemberships.map((group) => ({
-          groupId: group.workspaceGroupId,
-          groupName: group.workspace.groupName,
-          groupLogo: group.workspace.groupLogo,
-          customName: group.workspace.customName,
-        }));
+        const bannedWorkspaceIds = new Set(user.workspaceBans.map((ban) => ban.workspaceGroupId));
+
+        return user.workspaceMemberships
+          .filter((group) => !bannedWorkspaceIds.has(group.workspaceGroupId))
+          .map((group) => ({
+            groupId: group.workspaceGroupId,
+            groupName: group.workspace.groupName,
+            groupLogo: group.workspace.groupLogo,
+            customName: group.workspace.customName,
+          }));
       },
       {
         freshFor: 30,

@@ -126,6 +126,30 @@ export const getServerSideProps: GetServerSideProps = withPermissionCheckSsr(
       },
     });
 
+    const bans = await prisma.workspaceBan.findMany({
+      where: {
+        workspaceGroupId,
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+      include: {
+        user: {
+          select: {
+            userid: true,
+            username: true,
+            picture: true,
+          },
+        },
+        bannedBy: {
+          select: {
+            userid: true,
+            username: true,
+          },
+        },
+      },
+    });
+
     const usersWithInfo = users.map((user) => {
       const username = user.username || `User ${user.userid}`;
       return {
@@ -172,6 +196,19 @@ export const getServerSideProps: GetServerSideProps = withPermissionCheckSsr(
           createdAt: d.createdAt ? d.createdAt.toISOString() : null,
           updatedAt: d.updatedAt ? d.updatedAt.toISOString() : null,
         })),
+        bans: bans.map((ban) => ({
+          userId: Number(ban.userId),
+          username: ban.user.username ?? `User ${ban.userId}`,
+          picture: ban.user.picture ?? null,
+          reason: ban.reason,
+          createdAt: ban.createdAt.toISOString(),
+          bannedBy: ban.bannedBy
+            ? {
+                userId: Number(ban.bannedBy.userid),
+                username: ban.bannedBy.username,
+              }
+            : null,
+        })),
         grouproles,
         isAdmin,
         userPermissions,
@@ -192,6 +229,7 @@ type Props = {
   roles: [];
   users: [];
   departments: [];
+  bans: [];
   grouproles: [];
   isAdmin: boolean;
   userPermissions: string[];
@@ -314,6 +352,7 @@ const Settings: pageWithLayout<Props> = ({
   users,
   roles,
   departments,
+  bans,
   grouproles,
   isAdmin,
   userPermissions,
@@ -365,14 +404,13 @@ const Settings: pageWithLayout<Props> = ({
   const renderContent = () => {
     if (currentSection === 'permissions') {
       return (
-        <div className={`${panelClass} p-5 sm:p-6`}>
-          <Permissions
-            users={users}
-            roles={roles}
-            departments={departments}
-            grouproles={grouproles}
-          />
-        </div>
+        <Permissions
+          users={users}
+          roles={roles}
+          departments={departments}
+          bans={bans}
+          grouproles={grouproles}
+        />
       );
     }
 

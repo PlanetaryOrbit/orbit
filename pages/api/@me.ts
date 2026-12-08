@@ -124,15 +124,25 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
               workspaceGroupId: true,
             },
           },
+
+          workspaceBans: {
+            select: {
+              workspaceGroupId: true,
+            },
+          },
         },
       });
+
+      const bannedWorkspaceIds = new Set(
+        dbuser?.workspaceBans.map((ban) => ban.workspaceGroupId) ?? [],
+      );
 
       const ids = [
         ...new Set([
           ...(dbuser?.roles.map((role) => role.workspaceGroupId) ?? []),
           ...(dbuser?.workspaceMemberships.map((membership) => membership.workspaceGroupId) ?? []),
         ]),
-      ];
+      ].filter((id) => !bannedWorkspaceIds.has(id));
 
       const workspaceRows = ids.length
         ? await prisma.workspace.findMany({
