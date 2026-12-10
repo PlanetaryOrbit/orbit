@@ -35,11 +35,11 @@ export default function MailSidebar({
   };
 
   return (
-    <aside className='hidden w-56 shrink-0 flex-col gap-6 lg:flex'>
+    <aside className='hidden w-[15rem] shrink-0 flex-col px-4 py-5 lg:flex'>
       <button
         type='button'
         onClick={onCompose}
-        className='flex items-center justify-center gap-2 rounded-2xl bg-primary px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-primary/25 transition hover:bg-primary/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2 active:scale-[0.98] dark:focus-visible:ring-offset-zinc-950'
+        className='flex items-center justify-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-white transition duration-200 hover:bg-primary/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 active:scale-[0.98]'
       >
         <IconPencil
           className='h-4 w-4'
@@ -48,7 +48,7 @@ export default function MailSidebar({
         Compose
       </button>
 
-      <nav className='space-y-1'>
+      <nav className='mt-6 space-y-1'>
         {MAIL_FOLDERS.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
@@ -56,10 +56,10 @@ export default function MailSidebar({
             onClick={() => onFolderChange(id)}
             aria-current={folder === id}
             className={clsx(
-              'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
+              'flex w-full items-center gap-3 rounded-full px-3.5 py-2.5 text-sm transition duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/35',
               folder === id
-                ? 'bg-primary/10 font-semibold text-primary'
-                : 'font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-white/5',
+                ? 'bg-primary/12 font-semibold text-primary'
+                : 'font-medium text-zinc-500 hover:bg-black/[0.03] hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-white/[0.04] dark:hover:text-zinc-100',
             )}
           >
             <Icon
@@ -68,7 +68,7 @@ export default function MailSidebar({
             />
             <span className='flex-1 text-left'>{label}</span>
             {id === 'inbox' && unread > 0 && (
-              <span className='rounded-full bg-primary px-2 text-[11px] leading-5 font-semibold text-white'>
+              <span className='min-w-[1.25rem] rounded-full bg-primary px-1.5 text-center text-[11px] leading-5 font-semibold text-white'>
                 {unread}
               </span>
             )}
@@ -76,46 +76,43 @@ export default function MailSidebar({
         ))}
       </nav>
 
-      <div className='mt-auto rounded-2xl bg-white p-3 dark:bg-zinc-900/70'>
-        <div className='flex items-center gap-3'>
+      <div className='mt-auto space-y-3 pt-6'>
+        <div className='flex items-center gap-3 px-1'>
           <Avatar
             src={thumbnail}
             alt={displayname || username}
-            className='h-10 w-10 shrink-0'
+            className='h-9 w-9 shrink-0'
           />
           <div className='min-w-0 flex-1'>
-            <p className='truncate text-sm font-semibold text-zinc-900 dark:text-white'>
+            <p className='truncate text-sm font-medium text-zinc-900 dark:text-white'>
               {displayname || username}
             </p>
-            <p className='text-xs text-zinc-500 dark:text-zinc-400'>Your mailbox</p>
+            <p className='text-[11px] text-zinc-400 dark:text-zinc-500'>Mailbox</p>
           </div>
         </div>
-        <div className='mt-3 flex items-center gap-1 rounded-xl bg-zinc-50 py-1.5 pr-1.5 pl-3 dark:bg-white/5'>
-          <span
-            className='min-w-0 flex-1 text-xs font-medium break-all text-zinc-700 dark:text-zinc-200'
-            title={address}
-          >
+        <button
+          type='button'
+          onClick={() => void copyAddress()}
+          className='group flex w-full items-center gap-2 rounded-full px-1 py-1 text-left transition duration-200 hover:bg-black/[0.03] dark:hover:bg-white/[0.04]'
+          title='Copy address'
+        >
+          <span className='min-w-0 flex-1 truncate px-2 text-xs text-zinc-500 dark:text-zinc-400'>
             {address}
           </span>
-          <button
-            type='button'
-            onClick={() => void copyAddress()}
-            aria-label='Copy address'
-            className='flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-primary dark:hover:bg-white/10'
-          >
+          <span className='mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-400 transition group-hover:text-primary'>
             {copied ? (
               <IconCheck
-                className='h-4 w-4 text-primary'
+                className='h-3.5 w-3.5 text-primary'
                 stroke={2}
               />
             ) : (
               <IconCopy
-                className='h-4 w-4'
+                className='h-3.5 w-3.5'
                 stroke={1.75}
               />
             )}
-          </button>
-        </div>
+          </span>
+        </button>
       </div>
     </aside>
   );

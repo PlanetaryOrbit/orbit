@@ -27,12 +27,15 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
         await deleteOtherSessions(req.auth.userId, req.auth.session.id);
       } else {
         await deleteAllUserSessions(req.auth.userId);
-        res.setHeader(
-          'Set-Cookie',
-          ['session_token=', 'Path=/', 'HttpOnly', 'SameSite=lax', 'Secure', 'Max-Age=0'].join(
-            '; ',
-          ),
-        );
+        const secure = process.env.NODE_ENV === 'production' ? 'Secure' : '';
+        res.setHeader('Set-Cookie', [
+          ['session_token=', 'Path=/', 'HttpOnly', 'SameSite=lax', 'Max-Age=0', secure]
+            .filter(Boolean)
+            .join('; '),
+          ['orbit_session_ok=', 'Path=/', 'HttpOnly', 'SameSite=lax', 'Max-Age=0', secure]
+            .filter(Boolean)
+            .join('; '),
+        ]);
       }
       return res.status(200).json({ success: true });
     }

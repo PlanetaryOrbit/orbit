@@ -23,11 +23,11 @@ export default function IconButton({
       aria-label={label}
       title={label}
       className={clsx(
-        'flex items-center justify-center rounded-lg text-zinc-500 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
-        small ? 'h-7 w-7' : 'h-9 w-9 rounded-xl',
+        'flex items-center justify-center rounded-full text-zinc-500 transition duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/35',
+        small ? 'h-7 w-7' : 'h-9 w-9',
         danger
-          ? 'hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10 dark:hover:text-red-400'
-          : 'hover:bg-zinc-100 hover:text-zinc-800 dark:hover:bg-white/10 dark:hover:text-zinc-100',
+          ? 'hover:bg-red-500/10 hover:text-red-500 dark:hover:text-red-400'
+          : 'hover:bg-black/[0.04] hover:text-zinc-800 dark:hover:bg-white/[0.08] dark:hover:text-zinc-100',
       )}
     >
       {children}

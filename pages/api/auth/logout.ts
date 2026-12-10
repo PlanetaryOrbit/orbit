@@ -19,17 +19,13 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
     // Clear cached session data if present
     await cache.del(`session:${req.auth.token}`);
 
-    res.setHeader(
-      'Set-Cookie',
-      [
-        'session_token=;',
-        'Path=/;',
-        'HttpOnly;',
-        'SameSite=lax;',
-        'Max-Age=0;',
-        process.env.NODE_ENV === 'production' ? 'Secure;' : '',
-      ].join(' '),
-    );
+    const secure = process.env.NODE_ENV === 'production' ? 'Secure;' : '';
+    res.setHeader('Set-Cookie', [
+      ['session_token=;', 'Path=/;', 'HttpOnly;', 'SameSite=lax;', 'Max-Age=0;', secure].join(' '),
+      ['orbit_session_ok=;', 'Path=/;', 'HttpOnly;', 'SameSite=lax;', 'Max-Age=0;', secure].join(
+        ' ',
+      ),
+    ]);
 
     return res.status(200).json({
       success: true,

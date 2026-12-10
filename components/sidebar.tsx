@@ -170,16 +170,16 @@ const Sidebar: NextPage<SidebarProps> = ({ isCollapsed, setIsCollapsed }) => {
   const { theme, setTheme, resolvedTheme } = useTheme();
   const mail = useMailSummary();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [docsEnabled, setDocsEnabled] = useState(false);
-  const [alliesEnabled, setAlliesEnabled] = useState(false);
-  const [sessionsEnabled, setSessionsEnabled] = useState(false);
-  const [noticesEnabled, setNoticesEnabled] = useState(false);
-  const [resignationsEnabled, setResignationsEnabled] = useState(false);
-  const [policiesEnabled, setPoliciesEnabled] = useState(false);
+  const docsEnabled = workspace.settings?.guidesEnabled ?? false;
+  const alliesEnabled = workspace.settings?.alliesEnabled ?? false;
+  const sessionsEnabled = workspace.settings?.sessionsEnabled ?? false;
+  const noticesEnabled = workspace.settings?.noticesEnabled ?? false;
+  const resignationsEnabled = workspace.settings?.resignationsEnabled ?? false;
+  const policiesEnabled = workspace.settings?.policiesEnabled ?? false;
+  const recommendationsEnabled = workspace.settings?.recommendationsEnabled ?? false;
   const [pendingPolicyCount, setPendingPolicyCount] = useState(0);
   const [pendingNoticesCount, setPendingNoticesCount] = useState(0);
   const [pendingResignationsCount, setPendingResignationsCount] = useState(0);
-  const [recommendationsEnabled, setRecommendationsEnabled] = useState(false);
   const [pendingRecommendationCount, setPendingRecommendationCount] = useState(0);
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const [mobileMoreVisible, setMobileMoreVisible] = useState(false);
@@ -414,21 +414,6 @@ const Sidebar: NextPage<SidebarProps> = ({ isCollapsed, setIsCollapsed }) => {
   const toggleTheme = () => {
     setTheme(resolvedTheme === 'dark' ? 'light' : 'dark');
   };
-
-  useEffect(() => {
-    fetch(`/api/workspace/${workspace.groupId}/settings/general/configuration`)
-      .then((res) => res.json())
-      .then((data) => {
-        setDocsEnabled(data.value?.guides?.enabled ?? false);
-        setAlliesEnabled(data.value?.allies?.enabled ?? false);
-        setSessionsEnabled(data.value?.sessions?.enabled ?? false);
-        setNoticesEnabled(data.value?.notices?.enabled ?? false);
-        setResignationsEnabled(data.value?.resignations?.enabled ?? false);
-        setPoliciesEnabled(data.value?.policies?.enabled ?? false);
-        setRecommendationsEnabled(data.value?.recommendations?.enabled ?? false);
-      })
-      .catch(() => setDocsEnabled(false));
-  }, [workspace.groupId]);
 
   useEffect(() => {
     if (policiesEnabled) {

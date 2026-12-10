@@ -6,6 +6,9 @@ import { getCanonicalOrigin } from './utils/origin';
 const isDev = process.env.NODE_ENV !== 'production';
 const REQUIRED_ENV_VARS = ['DATABASE_URL', 'SESSION_SECRET'];
 const INTERNAL_SETUP_CHECK_MESSAGE = 'orbit-setup-check';
+const SESSION_OK_COOKIE = 'orbit_session_ok';
+const SESSION_OK_TTL_SECONDS = 15;
+const SETUP_CACHE_DURATION = 60 * 1000;
 
 const PUBLIC_ROUTES = [
   '/welcome',
@@ -22,7 +25,6 @@ function isPublic(pathname: string) {
 }
 
 function internalUrl(path: string): string {
-  // Cloud instances self-call over loopback; never derive this from the request Host.
   if (process.env.PLANETARY_CLOUD_URL) {
     return `http://127.0.0.1:${process.env.PORT ?? 3000}${path}`;
   }
@@ -37,38 +39,46 @@ function getMissingEnvVars(): string[] {
   return REQUIRED_ENV_VARS.filter((v) => !process.env[v]);
 }
 
-async function internalSetupCheckHeader(): Promise<string> {
+async function hmacHex(message: string, secret: string): Promise<string> {
   const encoder = new TextEncoder();
   const key = await crypto.subtle.importKey(
     'raw',
-    encoder.encode(process.env.SESSION_SECRET ?? ''),
+    encoder.encode(secret),
     { name: 'HMAC', hash: 'SHA-256' },
     false,
     ['sign'],
   );
-  const signature = await crypto.subtle.sign(
-    'HMAC',
-    key,
-    encoder.encode(INTERNAL_SETUP_CHECK_MESSAGE),
-  );
-
+  const signature = await crypto.subtle.sign('HMAC', key, encoder.encode(message));
   return Array.from(new Uint8Array(signature), (byte) => byte.toString(16).padStart(2, '0')).join(
     '',
   );
+}
+
+async function internalSetupCheckHeader(): Promise<string> {
+  return hmacHex(INTERNAL_SETUP_CHECK_MESSAGE, process.env.SESSION_SECRET ?? '');
+}
+
+async function sessionOkValue(token: string): Promise<string> {
+  const digest = await hmacHex(`session_ok:${token}`, process.env.SESSION_SECRET ?? '');
+  return digest.slice(0, 32);
+}
+
+function timingSafeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let mismatch = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    mismatch |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return mismatch === 0;
 }
 
 let setupCache: {
   isSetup: boolean;
   timestamp: number;
 } | null = null;
-const CACHE_DURATION = 30000; // 30 seconds
 
-async function checkSetup(request: NextRequest): Promise<boolean> {
-  const { pathname } = request.nextUrl;
-
-  const bypassCache = pathname === '/' || pathname === '/welcome';
-
-  if (!bypassCache && setupCache && Date.now() - setupCache.timestamp < CACHE_DURATION) {
+async function checkSetup(force = false): Promise<boolean> {
+  if (!force && setupCache && Date.now() - setupCache.timestamp < SETUP_CACHE_DURATION) {
     return setupCache.isSetup;
   }
 
@@ -94,122 +104,17 @@ async function checkSetup(request: NextRequest): Promise<boolean> {
       };
 
       return isSetup;
-    } else {
-      console.log(`[Middleware] Setup check failed with status: ${res.status}`);
     }
+
+    console.log(`[Middleware] Setup check failed with status: ${res.status}`);
   } catch (error) {
     console.error('[Middleware] Failed to check setup:', error);
   }
 
-  return false;
+  return setupCache?.isSetup ?? false;
 }
 
-export default async function middleware(request: NextRequest) {
-  const { pathname } = request.nextUrl;
-
-  if (
-    pathname.startsWith('/_next') ||
-    pathname.startsWith('/favicon.ico') ||
-    pathname.includes('.')
-  ) {
-    return NextResponse.next();
-  }
-
-  if (pathname.startsWith('/api')) return NextResponse.next();
-
-  const missingVars = getMissingEnvVars();
-  if (missingVars.length > 0) {
-    console.log('missing var!!!!!!');
-    console.log(missingVars);
-    if (pathname !== '/env-error') {
-      return NextResponse.redirect(new URL('/env-error', request.url));
-    }
-    return NextResponse.next();
-  }
-
-  const isActuallySetup = await checkSetup(request);
-  const appSetupCookie = request.cookies.get('app_setup')?.value;
-  const cookieIsSetup = appSetupCookie === 'true';
-
-  const needsCookieUpdate = cookieIsSetup !== isActuallySetup;
-
-  if (!isActuallySetup && pathname !== '/welcome') {
-    console.log(`[Middleware] Not setup, redirecting ${pathname} -> /welcome`);
-    const res = NextResponse.redirect(new URL('/welcome', request.url));
-    res.cookies.set('app_setup', 'false', {
-      path: '/',
-      httpOnly: true,
-      sameSite: 'strict',
-    });
-    return res;
-  }
-
-  if (isActuallySetup && pathname === '/welcome') {
-    console.log(`[Middleware] Setup complete, redirecting /welcome -> /`);
-    const res = NextResponse.redirect(new URL('/', request.url));
-    res.cookies.set('app_setup', 'true', {
-      path: '/',
-      httpOnly: true,
-      sameSite: 'strict',
-    });
-    return res;
-  }
-  if (isActuallySetup && !isPublic(pathname)) {
-    const token = request.cookies.get('session_token')?.value;
-    if (!token) {
-      console.log(`[Middleware] No session token, redirecting ${pathname} -> /login`);
-      const res = NextResponse.redirect(new URL('/login', request.url));
-      res.cookies.set('app_setup', 'true', {
-        path: '/',
-        httpOnly: true,
-        sameSite: 'strict',
-      });
-      return res;
-    }
-
-    try {
-      const url = internalUrl('/api/auth/session/validate');
-
-      const res = await fetch(url, {
-        redirect: 'error',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-      });
-
-      if (!res.ok) {
-        const response = NextResponse.redirect(new URL('/login', request.url));
-        response.cookies.set('app_setup', 'true', {
-          path: '/',
-          httpOnly: true,
-          sameSite: 'strict',
-        });
-        return response;
-      }
-    } catch (error) {
-      console.error('[Middleware] Session validation failed:', error);
-      const response = NextResponse.redirect(new URL('/login', request.url));
-      response.cookies.set('app_setup', 'true', {
-        path: '/',
-        httpOnly: true,
-        sameSite: 'strict',
-      });
-      return response;
-    }
-  }
-
-  const response = NextResponse.next();
-
-  if (needsCookieUpdate) {
-    console.log(`[Middleware] Updating app_setup cookie: ${cookieIsSetup} -> ${isActuallySetup}`);
-    response.cookies.set('app_setup', String(isActuallySetup), {
-      path: '/',
-      httpOnly: true,
-      sameSite: 'strict',
-    });
-  }
-
+function applySecurityHeaders(response: NextResponse) {
   response.headers.set(
     'Content-Security-Policy',
     [
@@ -232,6 +137,153 @@ export default async function middleware(request: NextRequest) {
   response.headers.set('X-Frame-Options', 'DENY');
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   response.headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
+}
 
+function clearSessionOk(response: NextResponse) {
+  response.cookies.set(SESSION_OK_COOKIE, '', {
+    path: '/',
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: !isDev,
+    maxAge: 0,
+  });
+}
+
+export default async function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+
+  if (
+    pathname.startsWith('/_next') ||
+    pathname.startsWith('/favicon.ico') ||
+    pathname.includes('.')
+  ) {
+    return NextResponse.next();
+  }
+
+  if (pathname.startsWith('/api')) return NextResponse.next();
+
+  const missingVars = getMissingEnvVars();
+  if (missingVars.length > 0) {
+    if (pathname !== '/env-error') {
+      return NextResponse.redirect(new URL('/env-error', request.url));
+    }
+    return NextResponse.next();
+  }
+
+  const appSetupCookie = request.cookies.get('app_setup')?.value;
+  const cookieIsSetup = appSetupCookie === 'true';
+  const forceSetupCheck = pathname === '/welcome' || pathname === '/';
+
+  const isActuallySetup = await checkSetup(forceSetupCheck);
+
+  const needsCookieUpdate = cookieIsSetup !== isActuallySetup;
+
+  if (!isActuallySetup && pathname !== '/welcome') {
+    const res = NextResponse.redirect(new URL('/welcome', request.url));
+    res.cookies.set('app_setup', 'false', {
+      path: '/',
+      httpOnly: true,
+      sameSite: 'strict',
+      secure: !isDev,
+    });
+    return res;
+  }
+
+  if (isActuallySetup && pathname === '/welcome') {
+    const res = NextResponse.redirect(new URL('/', request.url));
+    res.cookies.set('app_setup', 'true', {
+      path: '/',
+      httpOnly: true,
+      sameSite: 'strict',
+      secure: !isDev,
+    });
+    return res;
+  }
+
+  let markSessionOk = false;
+
+  if (isActuallySetup && !isPublic(pathname)) {
+    const token = request.cookies.get('session_token')?.value;
+    if (!token) {
+      const res = NextResponse.redirect(new URL('/login', request.url));
+      res.cookies.set('app_setup', 'true', {
+        path: '/',
+        httpOnly: true,
+        sameSite: 'strict',
+        secure: !isDev,
+      });
+      clearSessionOk(res);
+      return res;
+    }
+
+    const expectedOk = await sessionOkValue(token);
+    const providedOk = request.cookies.get(SESSION_OK_COOKIE)?.value ?? '';
+    const recentOk = providedOk.length > 0 && timingSafeEqual(providedOk, expectedOk);
+
+    if (!recentOk) {
+      try {
+        const url = internalUrl('/api/auth/session/validate');
+
+        const res = await fetch(url, {
+          redirect: 'error',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+        });
+
+        if (!res.ok) {
+          const response = NextResponse.redirect(new URL('/login', request.url));
+          response.cookies.set('app_setup', 'true', {
+            path: '/',
+            httpOnly: true,
+            sameSite: 'strict',
+            secure: !isDev,
+          });
+          clearSessionOk(response);
+          return response;
+        }
+
+        markSessionOk = true;
+      } catch (error) {
+        console.error('[Middleware] Session validation failed:', error);
+        const response = NextResponse.redirect(new URL('/login', request.url));
+        response.cookies.set('app_setup', 'true', {
+          path: '/',
+          httpOnly: true,
+          sameSite: 'strict',
+          secure: !isDev,
+        });
+        clearSessionOk(response);
+        return response;
+      }
+    }
+  }
+
+  const response = NextResponse.next();
+
+  if (needsCookieUpdate) {
+    response.cookies.set('app_setup', String(isActuallySetup), {
+      path: '/',
+      httpOnly: true,
+      sameSite: 'strict',
+      secure: !isDev,
+    });
+  }
+
+  if (markSessionOk) {
+    const token = request.cookies.get('session_token')?.value;
+    if (token) {
+      response.cookies.set(SESSION_OK_COOKIE, await sessionOkValue(token), {
+        path: '/',
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: !isDev,
+        maxAge: SESSION_OK_TTL_SECONDS,
+      });
+    }
+  }
+
+  applySecurityHeaders(response);
   return response;
 }

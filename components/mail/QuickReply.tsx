@@ -18,7 +18,12 @@ type QuickReplyProps = {
   onSent: () => void;
 };
 
-export default function QuickReply({ message, focusToken, onExpand, onSent }: QuickReplyProps) {
+export default function QuickReply({
+  message,
+  focusToken,
+  onExpand,
+  onSent,
+}: QuickReplyProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const mountedToken = useRef(focusToken);
   const [body, setBody] = useState('');
@@ -58,8 +63,8 @@ export default function QuickReply({ message, focusToken, onExpand, onSent }: Qu
   };
 
   return (
-    <div className='p-3 sm:p-4'>
-      <div className='rounded-2xl bg-zinc-50 p-1.5 transition-shadow focus-within:ring-2 focus-within:ring-primary/40 dark:bg-white/5'>
+    <div className='px-4 pb-4 sm:px-6 sm:pb-5'>
+      <div className='rounded-[1.35rem] bg-black/[0.03] p-2 transition duration-200 focus-within:bg-black/[0.045] focus-within:ring-2 focus-within:ring-primary/20 dark:bg-white/[0.04] dark:focus-within:bg-white/[0.055]'>
         <textarea
           ref={textareaRef}
           value={body}
@@ -67,7 +72,7 @@ export default function QuickReply({ message, focusToken, onExpand, onSent }: Qu
           onKeyDown={handleKeyDown}
           rows={body.includes('\n') || body.length > 80 ? 4 : 2}
           placeholder={`Reply to ${senderName(message.from)}…`}
-          className='block w-full resize-none bg-transparent px-3 py-2 text-sm leading-relaxed text-zinc-900 border-0 outline-none focus:border-0 focus:ring-0 placeholder:text-zinc-400 dark:text-white dark:placeholder:text-zinc-500'
+          className='block w-full resize-none bg-transparent px-3 py-2.5 text-sm leading-relaxed text-zinc-900 outline-none placeholder:text-zinc-400 dark:text-white dark:placeholder:text-zinc-500'
         />
         <div className='flex items-center justify-between px-1 pt-1'>
           <IconButton
@@ -84,7 +89,7 @@ export default function QuickReply({ message, focusToken, onExpand, onSent }: Qu
             type='button'
             onClick={() => void send()}
             disabled={!canSend}
-            className='inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-1.5 text-sm font-medium text-white transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40'
+            className='inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-sm font-medium text-white transition duration-200 hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-35'
           >
             {sending ? (
               <IconLoader2 className='h-4 w-4 animate-spin' />

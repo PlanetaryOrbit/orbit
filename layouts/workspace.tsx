@@ -4,35 +4,39 @@ import type { LayoutProps } from '@/layoutTypes';
 import { workspacestate } from '@/state';
 import axios from 'axios';
 import clsx from 'clsx';
-/* eslint-disable react-hooks/rules-of-hooks */
-import type { NextPage } from 'next';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRecoilState } from 'recoil';
 
 const workspace: LayoutProps = ({ children }) => {
   const [workspace, setWorkspace] = useRecoilState(workspacestate);
   const router = useRouter();
-  const [loading, setLoading] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const requestIdRef = useRef(0);
 
   useEffect(() => {
-    router.events.on('routeChangeStart', () => setLoading(true));
-    router.events.on('routeChangeComplete', () => setLoading(false));
-  }, [router.events]);
+    const id = router.query.id;
+    if (!id || typeof id !== 'string') return;
 
-  useEffect(() => {
-    async function getworkspace() {
+    const groupId = Number.parseInt(id, 10);
+    if (!Number.isFinite(groupId)) return;
+
+    if (workspace.groupId === groupId && workspace.groupName) return;
+
+    const requestId = ++requestIdRef.current;
+
+    void (async () => {
       try {
-        const res = await axios.get('/api/workspace/' + router.query.id);
+        const res = await axios.get(`/api/workspace/${id}`);
+        if (requestId !== requestIdRef.current) return;
         setWorkspace(res.data.workspace);
-      } catch (e: any) {
+      } catch {
+        if (requestId !== requestIdRef.current) return;
         router.push('/');
       }
-    }
-    if (router.query.id) getworkspace();
-  }, [router.query.id, setWorkspace]);
+    })();
+  }, [router, router.query.id, setWorkspace, workspace.groupId, workspace.groupName]);
 
   return (
     <div className='h-screen bg-zinc-50 dark:bg-zinc-950'>
@@ -51,7 +55,7 @@ const workspace: LayoutProps = ({ children }) => {
 
         <main
           className={clsx(
-            'flex-1 transition-all duration-300 overflow-y-auto bg-zinc-50 dark:bg-zinc-950',
+            'flex-1 overflow-y-auto bg-zinc-50 dark:bg-zinc-950',
             'pb-20 lg:pb-0',
           )}
         >

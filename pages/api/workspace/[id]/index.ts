@@ -35,6 +35,7 @@ type Data = {
       noticesEnabled: boolean;
       resignationsEnabled: boolean;
       policiesEnabled: boolean;
+      recommendationsEnabled: boolean;
       departmentLeadsEnabled: boolean;
       widgets: string[];
       allianceMaxStrikes: number;
@@ -141,6 +142,7 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
     homeConfig,
     allianceStrikesConfig,
     departmentLeadsConfig,
+    recommendationsConfig,
   ] = await Promise.all([
     getConfig('theme', workspace.groupId),
     getConfig('darkTheme', workspace.groupId),
@@ -154,6 +156,7 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
     getConfig('home', workspace.groupId),
     getConfig('alliance_strikes', workspace.groupId),
     getConfig('department_leads', workspace.groupId),
+    getConfig('recommendations', workspace.groupId),
   ]);
   const sessionTypes = ['shift', 'training', 'event', 'other'];
   const sessionPermissions: Record<string, string> = {};
@@ -258,6 +261,7 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
         noticesEnabled: noticesConfig?.enabled || false,
         resignationsEnabled: resignationsConfig?.enabled || false,
         policiesEnabled: policiesConfig?.enabled || false,
+        recommendationsEnabled: recommendationsConfig?.enabled || false,
         departmentLeadsEnabled: departmentLeadsConfig?.enabled || false,
         widgets: homeConfig?.widgets || [],
         allianceMaxStrikes: normalizeAllianceMaxStrikes(

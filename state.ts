@@ -80,6 +80,7 @@ const workspacestate = stableAtom({
       resignationsEnabled: false,
       leaderboardEnabled: false,
       policiesEnabled: false,
+      recommendationsEnabled: false,
       departmentLeadsEnabled: false,
       widgets: [] as string[],
       allianceMaxStrikes: ALLIANCE_STRIKES_DEFAULT_MAX,

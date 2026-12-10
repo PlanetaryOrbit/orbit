@@ -23,9 +23,6 @@ import Head from 'next/head';
 import { useMemo, useState } from 'react';
 import { toast } from 'react-hot-toast';
 
-const CARD_CLASS =
-  'min-h-0 flex-col overflow-hidden rounded-2xl bg-white shadow-sm dark:bg-zinc-900/70';
-
 const Mail: NextPage = () => {
   const summary = useMailSummary();
   const [folder, setFolder] = useState<MailFolder>('inbox');
@@ -34,13 +31,17 @@ const Mail: NextPage = () => {
   const [query, setQuery] = useState('');
   const [replyFocusToken, setReplyFocusToken] = useState(0);
 
-  const list = useMailFolder(folder, summary.enabled);
-  const { message, loading: messageLoading } = useMailMessage(selectedId);
+  const live = summary.enabled;
+  const list = useMailFolder(folder, live);
+  const { message, loading: messageLoading } = useMailMessage(live ? selectedId : null);
 
   const visibleMessages = useMemo(
     () => filterMessages(list.messages, query),
     [list.messages, query],
   );
+  const address = summary.address ?? '';
+  const unread = summary.unread;
+  const listLoading = !summary.loaded || list.loading;
 
   const run = async (action: () => Promise<void>, failure: string) => {
     try {
@@ -117,7 +118,7 @@ const Mail: NextPage = () => {
       onDelete: () => selectedItem && deleteMessage(selectedItem),
       onClose: () => setSelectedId(null),
     },
-    summary.enabled && draft === null,
+    live && draft === null,
   );
 
   const handleSent = () => {
@@ -125,7 +126,7 @@ const Mail: NextPage = () => {
     if (folder === 'sent') list.reload();
   };
 
-  const unavailable = summary.loaded && !summary.enabled;
+  const suspended = summary.loaded && summary.suspended;
 
   return (
     <>
@@ -133,95 +134,109 @@ const Mail: NextPage = () => {
         <title>Mail · Orbit</title>
       </Head>
 
-      <div className='min-h-screen bg-zinc-50 dark:bg-zinc-950'>
+      <div className='relative min-h-screen overflow-hidden bg-[#f4f4f5] dark:bg-[#09090b]'>
+        <div
+          aria-hidden
+          className='pointer-events-none absolute -left-32 top-0 h-[28rem] w-[28rem] rounded-full bg-primary/15 blur-[100px] dark:bg-primary/20'
+        />
+        <div
+          aria-hidden
+          className='pointer-events-none absolute right-[-8rem] top-24 h-[22rem] w-[22rem] rounded-full bg-primary/10 blur-[110px] dark:bg-white/[0.03]'
+        />
         <Topbar />
 
-        {unavailable ? (
-          <div className='px-4 py-16'>
+        {suspended ? (
+          <div className='relative px-4 py-16'>
             <WorkspacesEmptyState
               icon={IconMailOff}
-              title={
-                summary.suspended
-                  ? 'Your mailbox is suspended'
-                  : 'Mail is not available for your account'
-              }
-              description={
-                summary.suspended
-                  ? 'An instance owner has suspended this mailbox. You cannot send or receive mail until it is restored.'
-                  : 'Mailboxes are either turned off for this instance, or your role does not include the “Use mailbox” permission. Ask a workspace admin for access.'
-              }
+              title='Your mailbox is suspended'
+              description='An instance owner has suspended this mailbox. You cannot send or receive mail until it is restored.'
             />
           </div>
-        ) : (
-          <main className='mx-auto flex h-[calc(100dvh-4rem)] min-h-[32rem] max-w-7xl gap-4 px-4 py-4 sm:px-6 lg:px-8'>
-            {summary.address && (
+        ) : !summary.loaded ? (
+          <main className='relative mx-auto flex h-[calc(100dvh-4rem)] max-w-[92rem] items-center justify-center px-4 py-4'>
+            <div className='h-9 w-9 animate-pulse rounded-full bg-primary/25' />
+          </main>
+        ) : live ? (
+          <main className='relative mx-auto flex h-[calc(100dvh-4rem)] min-h-[36rem] max-w-[92rem] flex-col px-3 pb-3 pt-2 sm:px-5 sm:pb-5 lg:px-8'>
+            <div className='flex min-h-0 flex-1 overflow-hidden rounded-[1.75rem] bg-white/70 shadow-[0_24px_80px_-48px_rgba(15,23,42,0.45)] backdrop-blur-xl dark:bg-zinc-900/40 dark:shadow-[0_30px_90px_-50px_rgba(0,0,0,0.9)]'>
               <MailSidebar
                 folder={folder}
-                unread={summary.unread}
-                address={summary.address}
+                unread={unread}
+                address={address}
                 onFolderChange={changeFolder}
                 onCompose={() => setDraft(EMPTY_DRAFT)}
               />
-            )}
 
-            <section
-              className={clsx(
-                CARD_CLASS,
-                'w-full lg:flex lg:w-[24rem] lg:shrink-0',
-                selectedId ? 'hidden' : 'flex',
-              )}
-            >
-              <ListHeader
-                folder={folder}
-                unread={summary.unread}
-                query={query}
-                refreshing={list.loading}
-                onFolderChange={changeFolder}
-                onQueryChange={setQuery}
-                onRefresh={list.reload}
-                onCompose={() => setDraft(EMPTY_DRAFT)}
-              />
-              <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain'>
-                <MessageList
-                  messages={visibleMessages}
-                  selectedId={selectedId}
-                  loading={!summary.loaded || list.loading}
-                  loadingMore={list.loadingMore}
-                  hasMore={list.hasMore && query.trim() === ''}
-                  sent={folder === 'sent'}
-                  searching={query.trim() !== ''}
-                  onSelect={openMessage}
-                  onToggleRead={toggleRead}
-                  onDelete={deleteMessage}
-                  onLoadMore={() => void list.loadMore()}
+              <section
+                className={clsx(
+                  'flex min-h-0 w-full flex-col bg-zinc-50/70 lg:w-[23rem] lg:shrink-0 dark:bg-white/[0.025]',
+                  selectedId ? 'hidden lg:flex' : 'flex',
+                )}
+              >
+                <ListHeader
+                  folder={folder}
+                  unread={unread}
+                  query={query}
+                  refreshing={list.loading}
+                  onFolderChange={changeFolder}
+                  onQueryChange={setQuery}
+                  onRefresh={list.reload}
+                  onCompose={() => setDraft(EMPTY_DRAFT)}
                 />
-              </div>
-            </section>
+                <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain'>
+                  <MessageList
+                    messages={visibleMessages}
+                    selectedId={selectedId}
+                    loading={listLoading}
+                    loadingMore={list.loadingMore}
+                    hasMore={list.hasMore && query.trim() === ''}
+                    sent={folder === 'sent'}
+                    searching={query.trim() !== ''}
+                    onSelect={openMessage}
+                    onToggleRead={toggleRead}
+                    onDelete={deleteMessage}
+                    onLoadMore={() => void list.loadMore()}
+                  />
+                </div>
+              </section>
 
-            <section
-              className={clsx(CARD_CLASS, 'min-w-0 flex-1 lg:flex', selectedId ? 'flex' : 'hidden')}
-            >
-              <MessageView
-                message={message}
-                loading={messageLoading}
-                hasSelection={selectedId !== null}
-                ownAddress={summary.address ?? ''}
-                replyFocusToken={replyFocusToken}
-                onBack={() => setSelectedId(null)}
-                onReply={() => setReplyFocusToken((token) => token + 1)}
-                onToggleRead={markSelectedUnread}
-                onDelete={() => selectedItem && deleteMessage(selectedItem)}
-                onExpandReply={setDraft}
-                onReplySent={() => folder === 'sent' && list.reload()}
-              />
-            </section>
+              <section
+                className={clsx(
+                  'min-w-0 flex-1 bg-white/55 dark:bg-transparent',
+                  selectedId ? 'flex' : 'hidden lg:flex',
+                )}
+              >
+                <MessageView
+                  message={message}
+                  loading={messageLoading}
+                  hasSelection={selectedId !== null}
+                  ownAddress={address}
+                  replyFocusToken={replyFocusToken}
+                  onBack={() => setSelectedId(null)}
+                  onReply={() => setReplyFocusToken((token) => token + 1)}
+                  onToggleRead={markSelectedUnread}
+                  onDelete={() => selectedItem && deleteMessage(selectedItem)}
+                  onExpandReply={setDraft}
+                  onReplySent={() => folder === 'sent' && list.reload()}
+                />
+              </section>
+            </div>
           </main>
+        ) : (
+          <div className='relative px-4 py-16'>
+            <WorkspacesEmptyState
+              icon={IconMailOff}
+              title='Mail is not available for your account'
+              description='Mailboxes are either turned off for this instance, or your role does not include the “Use mailbox” permission. Ask a workspace admin for access.'
+            />
+          </div>
         )}
       </div>
 
       <ComposeDialog
         draft={draft}
-        from={summary.address ?? ''}
+        from={address}
         onClose={() => setDraft(null)}
         onSent={handleSent}
       />

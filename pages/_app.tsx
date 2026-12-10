@@ -166,7 +166,7 @@ function Orbit({ Component, pageProps }: AppPropsWithLayout) {
 
     const timeout = window.setTimeout(() => {
       setShowLoader(false);
-    }, 1200);
+    }, 180);
 
     return () => window.clearTimeout(timeout);
   }, [loading]);
