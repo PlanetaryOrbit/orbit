@@ -1,6 +1,6 @@
 {
   "name": "orbit",
-  "version": "2.2.3",
+  "version": "2.2.5",
   "private": false,
   "scripts": {
     "dev": "next dev --webpack",
