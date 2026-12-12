@@ -20,9 +20,9 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
   }
 
   const workspaceId = parseInt(req.query.id as string);
-  const roleId = req.query.roleid as string;
+  const roleId = req.query.roleid;
 
-  if (!roleId) {
+  if (typeof roleId !== 'string' || !roleId) {
     return res.status(400).json({
       success: false,
       error: 'Role ID not provided',
@@ -121,13 +121,24 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
           },
         },
       });
+      // keep RoleMember rows consistent for the affected workspace users
+      await tx.roleMember.deleteMany({ where: { userId: member.userid, roleId } });
+      await tx.roleMember.upsert({
+        where: { roleId_userId: { roleId: fallbackRole.id, userId: member.userid } },
+        update: {},
+        create: { roleId: fallbackRole.id, userId: member.userid, manuallyAdded: false },
+      });
     }
 
-    await tx.role.delete({
+    const deleted = await tx.role.deleteMany({
       where: {
         id: roleId,
+        workspaceGroupId: workspaceId,
       },
     });
+    if (deleted.count === 0) {
+      throw new Error('Role not found in workspace');
+    }
   });
 
   invalidateWorkspacePermissions(workspaceId);

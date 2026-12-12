@@ -11,14 +11,14 @@ export default withAuth(async function handler(req: AuthenticatedRequest, res: N
   if (!workspaceGroupId)
     return res.status(400).json({ success: false, error: 'Invalid workspace id' });
 
-  const userid = Number(req.auth.userId);
-  try {
-    await prisma.workspaceMember.upsert({
-      where: { workspaceGroupId_userId: { workspaceGroupId, userId: userid } },
-      create: { workspaceGroupId, userId: userid },
-      update: {},
-    });
-  } catch {}
+  const userid = BigInt(req.auth.userId);
+  const membership = await prisma.workspaceMember.findFirst({
+    where: { workspaceGroupId, userId: userid },
+    select: { userId: true },
+  });
+  if (!membership) {
+    return res.status(403).json({ success: false, error: 'Not a workspace member' });
+  }
 
   const memberBirthdays = await prisma.workspaceMember.findMany({
     where: {

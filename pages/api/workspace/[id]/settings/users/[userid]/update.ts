@@ -15,36 +15,68 @@ export default withPermissionCheck(handler, 'admin');
 export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
   if (req.method !== 'POST')
     return res.status(405).json({ success: false, error: 'Method not allowed' });
+
+  const workspaceId = parseInt(req.query.id as string);
+  const userId = parseInt(req.query.userid as string);
+  const roleId = req.body?.role;
+
+  if (!Number.isFinite(workspaceId)) {
+    return res.status(400).json({ success: false, error: 'Invalid workspace ID' });
+  }
+  if (!Number.isFinite(userId)) {
+    return res.status(400).json({ success: false, error: 'Invalid user ID' });
+  }
+  if (typeof roleId !== 'string' || !roleId) {
+    return res.status(400).json({ success: false, error: 'Invalid role ID' });
+  }
+
   const user = await prisma.user.findUnique({
     where: {
-      userid: parseInt(req.query.userid as string),
+      userid: userId,
     },
     include: {
       roles: {
         where: {
-          workspaceGroupId: parseInt(req.query.id as string),
+          workspaceGroupId,
         },
       },
       workspaceMemberships: {
         where: {
-          workspaceGroupId: parseInt(req.query.id as string),
+          workspaceGroupId,
         },
       },
     },
   });
-  if (!user?.roles.length) return res.status(404).json({ success: false, error: 'User not found' });
+  if (!user || !user.workspaceMemberships.length) {
+    return res.status(404).json({ success: false, error: 'User not found in this workspace' });
+  }
+  if (!user.roles.length) {
+    return res.status(404).json({ success: false, error: 'User not found in this workspace' });
+  }
 
-  const newrole = await prisma.role.findUnique({
+  const newrole = await prisma.role.findFirst({
     where: {
-      id: req.body.role,
+      id: roleId,
+      workspaceGroupId,
     },
   });
-  if (!newrole) return res.status(404).json({ success: false, error: 'Role not found' });
-  if (user.roles.length === 0)
-    return res.status(404).json({ success: false, error: 'User not found' });
+  if (!newrole) {
+    // Avoid leaking whether a role exists in another workspace.
+    try {
+      await logAudit(
+        workspaceId,
+        (req as any).auth?.userId || null,
+        'settings.users.update.denied',
+        `user:${userId}`,
+        { reason: 'role_not_in_workspace', targetUserId: userId, roleId },
+      );
+    } catch {}
+    return res.status(404).json({ success: false, error: 'Role not found' });
+  }
+
   await prisma.user.update({
     where: {
-      userid: parseInt(req.query.userid as string),
+      userid: userId,
     },
     data: {
       roles: {
@@ -52,55 +84,52 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
           id: user.roles[0].id,
         },
         connect: {
-          id: req.body.role,
+          id: newrole.id,
         },
       },
     },
   });
   await prisma.roleMember.deleteMany({
     where: {
-      userId: parseInt(req.query.userid as string),
+      userId,
       roleId: user.roles[0].id,
     },
   });
   await prisma.roleMember.upsert({
     where: {
       roleId_userId: {
-        roleId: req.body.role,
-        userId: BigInt(req.query.userid as string),
+        roleId: newrole.id,
+        userId: BigInt(userId),
       },
     },
     update: {
       manuallyAdded: true,
     },
     create: {
-      roleId: req.body.role,
-      userId: BigInt(req.query.userid as string),
+      roleId: newrole.id,
+      userId: BigInt(userId),
       manuallyAdded: true,
     },
   });
 
   try {
-    const afterUser = await prisma.user.findUnique({
-      where: { userid: parseInt(req.query.userid as string) },
-      include: { roles: { where: { workspaceGroupId: parseInt(req.query.id as string) } } },
-    });
     await logAudit(
-      parseInt(req.query.id as string),
+      workspaceId,
       (req as any).auth?.userId || null,
       'settings.users.update',
-      `user:${req.query.userid}`,
+      `user:${userId}`,
       {
         before: { role: user.roles[0].id },
-        after: { role: req.body.role },
-        userId: parseInt(req.query.userid as string),
+        after: { role: newrole.id },
+        userId,
+        workspaceGroupId: workspaceId,
       },
     );
   } catch (e) {}
 
-  if (user.roles[0].id !== req.body.role) {
-    await sendRankChangedEmail(BigInt(req.query.userid as string), {
-      workspaceGroupId: parseInt(req.query.id as string),
+  if (user.roles[0].id !== newrole.id) {
+    await sendRankChangedEmail(BigInt(userId), {
+      workspaceGroupId,
       previousRoleName: user.roles[0].name,
       newRoleName: newrole.name,
     });

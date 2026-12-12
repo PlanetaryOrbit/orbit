@@ -11,6 +11,53 @@ type Data = {
   error?: string;
 };
 
+const KNOWN_PERMISSIONS = new Set([
+  'admin',
+  'view_wall',
+  'post_on_wall',
+  'post_wall_comments',
+  'view_members',
+  'manage_members',
+  'reset_activity',
+  'manage_activity',
+  'view_entire_groups_activity',
+  'edit_member_details',
+  'assign_department_members',
+  'create_entitlements',
+  'create_inactivity_notices',
+  'manage_entitlements',
+  'manage_inactivity_notices',
+  'view_staff_config',
+  'create_staff_config',
+  'edit_staff_config',
+  'manage_sessions',
+  'view_compliance',
+  'represent_alliance',
+  'manage_alliances',
+  'manage_apikeys',
+  'post_on_behalf',
+  'suspend_users',
+  'moderate_user_documents',
+  'moderate_documents',
+  'logbook_admin',
+  'delete_docs',
+  'edit_docs',
+  'create_docs',
+  'manage_policies',
+  'create_policies',
+  'edit_policies',
+  'delete_policies',
+  'acknowledge_policies',
+  'assign_policies',
+  'view_compliance',
+  'view_audit_logs',
+  'view_quotas',
+  'manage_quotas',
+  'review_quota_requests',
+  'leaderboard_view',
+  'leaderboard_manage',
+]);
+
 export default withPermissionCheck(handler, 'admin');
 
 export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
@@ -22,11 +69,37 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
   }
 
   const workspaceId = parseInt(req.query.id as string);
-  const roleId = req.query.roleid as string;
+  const roleId = req.query.roleid;
 
-  const role = await prisma.role.findUnique({
+  if (typeof roleId !== 'string' || !roleId) {
+    return res.status(400).json({ success: false, error: 'Invalid role ID' });
+  }
+  if (Number.isNaN(workspaceId)) {
+    return res.status(400).json({ success: false, error: 'Invalid workspace ID' });
+  }
+
+  if (req.body.name !== undefined && typeof req.body.name !== 'string') {
+    return res.status(400).json({ success: false, error: 'Invalid role name' });
+  }
+  if (req.body.permissions !== undefined) {
+    if (!Array.isArray(req.body.permissions) || req.body.permissions.some((p: unknown) => typeof p !== 'string')) {
+      return res.status(400).json({ success: false, error: 'Invalid permissions' });
+    }
+    const invalid = req.body.permissions.filter((p: string) => !KNOWN_PERMISSIONS.has(p));
+    if (invalid.length > 0) {
+      return res.status(400).json({ success: false, error: `Unknown permissions: ${invalid.join(', ')}` });
+    }
+  }
+  if (req.body.groupRoles !== undefined) {
+    if (!Array.isArray(req.body.groupRoles) || req.body.groupRoles.some((r: unknown) => typeof r !== 'string' && typeof r !== 'number')) {
+      return res.status(400).json({ success: false, error: 'Invalid groupRoles' });
+    }
+  }
+
+  const role = await prisma.role.findFirst({
     where: {
       id: roleId,
+      workspaceGroupId: workspaceId,
     },
   });
 
@@ -85,15 +158,16 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
     }
   }
 
-  await prisma.role.update({
+  await prisma.role.updateMany({
     where: {
       id: roleId,
+      workspaceGroupId: workspaceId,
     },
     data: {
-      name: req.body.name || 'Untitled Role',
-      permissions: req.body.permissions || [],
-      groupRoles: req.body.groupRoles || [],
-      color: req.body.color || null,
+      name: req.body.name ?? role.name,
+      permissions: req.body.permissions ?? role.permissions,
+      groupRoles: (req.body.groupRoles ?? role.groupRoles) as any,
+      color: req.body.color === undefined ? role.color : req.body.color || null,
     },
   });
 
@@ -102,9 +176,10 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
   let after;
 
   try {
-    after = await prisma.role.findUnique({
+    after = await prisma.role.findFirst({
       where: {
         id: roleId,
+        workspaceGroupId: workspaceId,
       },
     });
 
@@ -115,6 +190,7 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
       `role:${roleId}`,
       {
         roleName: after?.name || role.name,
+        workspaceGroupId: workspaceId,
         before: role,
         after,
       },

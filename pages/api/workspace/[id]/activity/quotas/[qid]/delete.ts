@@ -24,35 +24,40 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
     return res.status(400).json({ success: false, error: 'Missing or invalid quota id' });
 
   try {
-    const quota = await prisma.quota.findUnique({
-      where: { id: req.query.qid as string },
+    const workspaceId = parseInt(req.query.id as string);
+    const quota = await prisma.quota.findFirst({
+      where: { id: req.query.qid as string, workspaceGroupId: workspaceId },
       include: { quotaRoles: { include: { role: true } } },
     });
+    if (!quota) {
+      return res.status(404).json({ success: false, error: 'Quota not found' });
+    }
     await prisma.quotaRole.deleteMany({
       where: {
-        quotaId: req.query.qid,
+        quotaId: quota.id,
       },
     });
 
     await prisma.quotaDepartment.deleteMany({
       where: {
-        quotaId: req.query.qid,
+        quotaId: quota.id,
       },
     });
 
-    await prisma.quota.delete({
+    await prisma.quota.deleteMany({
       where: {
-        id: req.query.qid,
+        id: quota.id,
+        workspaceGroupId: workspaceId,
       },
     });
 
     try {
       await logAudit(
-        parseInt(req.query.id as string),
+        workspaceId,
         (req as any).auth?.userId || null,
         'activity.quota.delete',
         `quota:${quota?.name || req.query.qid}`,
-        { id: req.query.qid, name: quota?.name, type: quota?.type, value: quota?.value },
+        { id: quota.id, name: quota?.name, type: quota?.type, value: quota?.value },
       );
     } catch (e) {}
 
