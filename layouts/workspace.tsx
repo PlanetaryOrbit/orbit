@@ -54,10 +54,7 @@ const workspace: LayoutProps = ({ children }) => {
         />
 
         <main
-          className={clsx(
-            'flex-1 overflow-y-auto bg-zinc-50 dark:bg-zinc-950',
-            'pb-20 lg:pb-0',
-          )}
+          className={clsx('flex-1 overflow-y-auto bg-zinc-50 dark:bg-zinc-950', 'pb-20 lg:pb-0')}
         >
           <div className='relative z-10'>{children}</div>
           {router.query.id && <WorkspaceBirthdayPrompt workspaceId={router.query.id as string} />}
