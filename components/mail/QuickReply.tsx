@@ -18,12 +18,7 @@ type QuickReplyProps = {
   onSent: () => void;
 };
 
-export default function QuickReply({
-  message,
-  focusToken,
-  onExpand,
-  onSent,
-}: QuickReplyProps) {
+export default function QuickReply({ message, focusToken, onExpand, onSent }: QuickReplyProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const mountedToken = useRef(focusToken);
   const [body, setBody] = useState('');

@@ -70,9 +70,7 @@ export default function ListHeader({
             {current?.label}
           </h2>
           {folder === 'inbox' && unread > 0 && (
-            <p className='mt-0.5 text-xs text-zinc-400 dark:text-zinc-500'>
-              {unread} unread
-            </p>
+            <p className='mt-0.5 text-xs text-zinc-400 dark:text-zinc-500'>{unread} unread</p>
           )}
         </div>
         <IconButton

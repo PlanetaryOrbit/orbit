@@ -28,9 +28,7 @@ const DepartmentLeads: FC<props> = (props) => {
       obj.settings.departmentLeadsEnabled = next;
       setWorkspace(obj);
       triggerToast.success(
-        next
-          ? 'Department lead manager sync enabled'
-          : 'Department lead manager sync disabled',
+        next ? 'Department lead manager sync enabled' : 'Department lead manager sync disabled',
       );
     } else {
       triggerToast.error('Failed to update department lead sync.');

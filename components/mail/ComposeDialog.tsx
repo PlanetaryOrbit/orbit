@@ -43,12 +43,7 @@ function FieldRow({
   );
 }
 
-export default function ComposeDialog({
-  draft,
-  from,
-  onClose,
-  onSent,
-}: ComposeDialogProps) {
+export default function ComposeDialog({ draft, from, onClose, onSent }: ComposeDialogProps) {
   const [to, setTo] = useState<string[]>([]);
   const [cc, setCc] = useState<string[]>([]);
   const [showCc, setShowCc] = useState(false);
