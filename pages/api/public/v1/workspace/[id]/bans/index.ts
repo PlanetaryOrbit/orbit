@@ -74,8 +74,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   // remove ban
   if (req.method == 'DELETE') {
     const userIdHeader = req.headers['userid'] as string;
-    const modIdHeader = req.headers['moderatorid'] as string;
-    if (!userIdHeader || !modIdHeader)
+    if (!userIdHeader)
       return res.status(400).json({ success: false, error: 'Missing required header userid' });
 
     const Val1 = Number.parseInt(userIdHeader);
