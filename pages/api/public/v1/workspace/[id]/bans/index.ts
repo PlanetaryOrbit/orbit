@@ -68,7 +68,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
         reason: req.headers['reason'] as string,
       },
     });
-    return res.status(200).json({ success: true, data: IssueBan });
+    return res.status(201).json({ success: true, data: IssueBan });
   }
 
   // remove ban
