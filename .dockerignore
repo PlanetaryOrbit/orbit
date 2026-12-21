@@ -1,7 +1,39 @@
+# Dependencies / build outputs
 node_modules
 .next
+out
+build
+dist
+coverage
+.tsbuildinfo
+*.tsbuildinfo
+next-env.d.ts
+
+# Local env / secrets
 .env
+.env.*
+!.env.example
+
+# VCS / editor
 .git
-*.rbxmx
-data/
+.github
+.vscode
+.idea
+.DS_Store
+
+# Logs / temp
 *.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+tmp
+*.tmp
+
+# Project data/artifacts not needed for image build
+data/
+*.rbxmx
+*.rbxl
+*.rbxlx
+Dockerfile*
+docker-compose*.yml
