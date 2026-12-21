@@ -2,8 +2,8 @@ import type { Identity } from '../types';
 
 export type ResetSession = {
   identity: Identity;
-  code: string;
   userId: string | number;
+  maskedEmail: string;
 };
 
 export type ResetStep = 0 | 1 | 2 | 3;

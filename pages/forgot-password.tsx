@@ -23,7 +23,7 @@ const ForgotPassword: NextPage = () => {
       <AuthShell
         accentRgb={appearance.accentRgb}
         headline='Reset your password.'
-        description="We'll verify your Roblox account, then let you set a new password."
+        description="We'll verify it's you, then let you set a new password."
         background={appearance.background}
         progress={{ current: step, total: RESET_STEP_COUNT }}
         contentKey={step}

@@ -1,19 +1,11 @@
 import prisma from '@/utils/database';
 import { checkRateLimit, sendRateLimitExceeded } from '@/utils/rateLimit';
-import { findLatestResetState, isVerificationExpired } from '@/utils/verification';
+import {
+  findLatestResetState,
+  isEmailResetCodeValid,
+  isVerificationExpired,
+} from '@/utils/verification';
 import { NextApiRequest, NextApiResponse } from 'next';
-import * as noblox from 'noblox.js';
-
-async function withTimeout<T>(
-  promise: Promise<T>,
-  timeoutMs: number,
-  errorMessage: string,
-): Promise<T> {
-  const timeout = new Promise<never>((_, reject) =>
-    setTimeout(() => reject(new Error(errorMessage)), timeoutMs),
-  );
-  return Promise.race([promise, timeout]);
-}
 
 async function authHandler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'POST') {
@@ -43,34 +35,8 @@ async function authHandler(req: NextApiRequest, res: NextApiResponse) {
       return res.status(400).json({ success: false, error: 'Invalid verification session' });
     }
 
-    const { userId, code } = verification;
-
-    let blurb: string | null = null;
-    try {
-      blurb = await withTimeout(
-        noblox.getBlurb(Number(userId)),
-        15000,
-        'Roblox API call timed out',
-      );
-    } catch (error: any) {
-      console.error('Failed to fetch Roblox blurb:', error.message);
-      if (error.message?.includes('401') || error.message?.includes('Unauthorized')) {
-        return res.status(502).json({ success: false, error: 'Roblox authentication failed' });
-      }
-      if (error.message?.includes('429') || error.message?.includes('Too Many Requests')) {
-        return res.status(503).json({
-          success: false,
-          error: 'Roblox API rate limit reached, please try again later',
-        });
-      }
-      return res.status(502).json({
-        success: false,
-        error: 'Failed to verify Roblox profile, please try again',
-      });
-    }
-
-    if (!blurb || !blurb.includes(code)) {
-      return res.status(400).json({ success: false, error: 'Verification code does not match' });
+    if (!isEmailResetCodeValid(verification, req.body.code)) {
+      return res.status(400).json({ success: false, error: 'That code is not correct' });
     }
 
     return res.status(200).json({ success: true });

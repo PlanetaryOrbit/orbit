@@ -1,10 +1,13 @@
 import prisma from '@/utils/database';
 import { sendPasswordChangedEmail } from '@/utils/emailEvents';
 import { checkRateLimit, sendRateLimitExceeded } from '@/utils/rateLimit';
-import { findLatestResetState, isVerificationExpired } from '@/utils/verification';
+import {
+  findLatestResetState,
+  isEmailResetCodeValid,
+  isVerificationExpired,
+} from '@/utils/verification';
 import bcryptjs from 'bcryptjs';
 import { NextApiRequest, NextApiResponse } from 'next';
-import * as noblox from 'noblox.js';
 
 async function authHandler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'POST')
@@ -31,14 +34,10 @@ async function authHandler(req: NextApiRequest, res: NextApiResponse) {
   if (!verification || !verification.isReset || isVerificationExpired(verification.createdAt))
     return res.status(400).json({ success: false, error: 'Invalid verification session' });
 
-  const { userId, code } = verification;
+  if (!isEmailResetCodeValid(verification, req.body.code))
+    return res.status(400).json({ success: false, error: 'That code is not correct' });
 
-  const blurb = await noblox.getBlurb(Number(userId)).catch(() => null);
-  if (!blurb || !blurb.includes(code)) {
-    return res
-      .status(400)
-      .json({ success: false, error: 'Verification code not found in Roblox blurb' });
-  }
+  const { userId } = verification;
 
   const password = req.body.password;
   if (!password) return res.status(400).json({ success: false, error: 'Password is required' });

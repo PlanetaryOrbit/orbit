@@ -2,9 +2,9 @@ import { getApiErrorMessage } from '@/utils/apiErrorMessage';
 import axios from 'axios';
 import { useState } from 'react';
 
-import CodeVerification from './CodeVerification';
 import IdentityStep from './IdentityStep';
 import NewPasswordForm from './NewPasswordForm';
+import EmailCodeStep from './reset/EmailCodeStep';
 import RequestStep from './reset/RequestStep';
 import type { ResetSession, ResetStep } from './reset/types';
 
@@ -23,13 +23,18 @@ export default function ResetPasswordFlow({
 }: ResetPasswordFlowProps) {
   const [username, setUsername] = useState('');
   const [session, setSession] = useState<ResetSession | null>(null);
+  const [emailCode, setEmailCode] = useState('');
 
-  const verifyCode = async (current: ResetSession) => {
+  const verifyEmailCode = async (current: ResetSession, code: string) => {
     try {
-      const { data } = await axios.post('/api/auth/reset/verify', { userId: current.userId });
+      const { data } = await axios.post('/api/auth/reset/verify', {
+        userId: current.userId,
+        code,
+      });
 
       if (!data.success) return VERIFICATION_FAILED;
 
+      setEmailCode(code);
       onStepChange(3);
       return null;
     } catch (error) {
@@ -39,7 +44,11 @@ export default function ResetPasswordFlow({
 
   const finishReset = async (current: ResetSession, password: string) => {
     try {
-      await axios.post('/api/auth/reset/finish', { password, userId: current.userId });
+      await axios.post('/api/auth/reset/finish', {
+        password,
+        userId: current.userId,
+        code: emailCode,
+      });
       onComplete();
       return null;
     } catch (error) {
@@ -54,6 +63,7 @@ export default function ResetPasswordFlow({
         onContinue={(nextUsername, nextSession) => {
           setUsername(nextUsername);
           setSession(nextSession);
+          setEmailCode('');
           onStepChange(1);
         }}
       />
@@ -65,7 +75,7 @@ export default function ResetPasswordFlow({
       <IdentityStep
         identity={session.identity}
         title={`Are you really ${session.identity.displayName}?`}
-        subtitle="Confirm this is your Roblox account. Next, we'll ask you to add a verification code to your profile."
+        subtitle="Confirm this is your Roblox account. Next, we'll email a verification code to the address on your account."
         confirmLabel='Yes, continue'
         onBack={() => onStepChange(0)}
         onContinue={() => onStepChange(2)}
@@ -75,12 +85,10 @@ export default function ResetPasswordFlow({
 
   if (step === 2) {
     return (
-      <CodeVerification
-        title='Add the code to your profile'
-        subtitle='Paste the code below into your Roblox profile blurb to prove ownership, then click Verify.'
-        code={session.code}
+      <EmailCodeStep
+        maskedEmail={session.maskedEmail}
         onBack={() => onStepChange(1)}
-        onVerify={() => verifyCode(session)}
+        onVerify={(code) => verifyEmailCode(session, code)}
       />
     );
   }

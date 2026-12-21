@@ -30,7 +30,7 @@ export default function RequestStep({ username, onContinue }: RequestStepProps) 
           displayName: data.displayName || values.username,
           thumbnail: data.thumbnail || '',
         },
-        code: data.code,
+        maskedEmail: data.maskedEmail,
         userId: data.userId,
       });
     } catch (error) {

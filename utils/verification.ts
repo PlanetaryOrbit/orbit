@@ -50,6 +50,29 @@ export function generateVerificationCode(): string {
   return `🤖${code}`;
 }
 
+export function generateEmailResetCode(): string {
+  return crypto.randomInt(100_000, 1_000_000).toString();
+}
+
+export function hashEmailResetCode(userId: bigint, code: string): string {
+  return crypto.createHash('sha256').update(`${userId}:${code}`).digest('hex');
+}
+
+export function isEmailResetCodeValid(
+  verification: { userId: bigint; code: string },
+  submitted: unknown,
+): boolean {
+  if (typeof submitted !== 'string' || !/^\d{6}$/.test(submitted.trim())) return false;
+  return hashEmailResetCode(verification.userId, submitted.trim()) === verification.code;
+}
+
+export function maskEmail(email: string): string {
+  const [local, domain] = email.split('@');
+  if (!local || !domain) return '***';
+  const visible = local.slice(0, Math.min(2, local.length));
+  return `${visible}${'*'.repeat(Math.max(local.length - visible.length, 3))}@${domain}`;
+}
+
 export function isVerificationExpired(createdAt: Date): boolean {
   return Date.now() - createdAt.getTime() > VERIFICATION_TTL_MS;
 }
