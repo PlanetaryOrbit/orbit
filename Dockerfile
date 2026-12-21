@@ -10,7 +10,8 @@ ENV CI=true
 WORKDIR /usr/src/app
 
 RUN corepack enable && corepack prepare pnpm@11.22.0 --activate \
-    && chown node:node /usr/src/app
+    && mkdir -p /usr/src/app/.next \
+    && chown node:node /usr/src/app /usr/src/app/.next
 
 COPY --chown=node:node package.json pnpm-lock.yaml pnpm-workspace.yaml prisma.config.ts ./
 COPY --chown=node:node prisma ./prisma/
