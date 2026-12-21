@@ -16,7 +16,10 @@ import zxcvbn from 'zxcvbn';
 
 import { verifyWorkspace } from './security';
 
-if (process.env.NODE_ENV === 'production') {
+if (
+  process.env.NODE_ENV === 'production' &&
+  process.env.NEXT_PHASE !== 'phase-production-build'
+) {
   const secret = process.env.SESSION_SECRET;
   if (!secret) {
     throw new Error('SESSION_SECRET must be configured in production');
