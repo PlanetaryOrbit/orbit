@@ -82,16 +82,24 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
     return res.status(400).json({ success: false, error: 'Invalid role name' });
   }
   if (req.body.permissions !== undefined) {
-    if (!Array.isArray(req.body.permissions) || req.body.permissions.some((p: unknown) => typeof p !== 'string')) {
+    if (
+      !Array.isArray(req.body.permissions) ||
+      req.body.permissions.some((p: unknown) => typeof p !== 'string')
+    ) {
       return res.status(400).json({ success: false, error: 'Invalid permissions' });
     }
     const invalid = req.body.permissions.filter((p: string) => !KNOWN_PERMISSIONS.has(p));
     if (invalid.length > 0) {
-      return res.status(400).json({ success: false, error: `Unknown permissions: ${invalid.join(', ')}` });
+      return res
+        .status(400)
+        .json({ success: false, error: `Unknown permissions: ${invalid.join(', ')}` });
     }
   }
   if (req.body.groupRoles !== undefined) {
-    if (!Array.isArray(req.body.groupRoles) || req.body.groupRoles.some((r: unknown) => typeof r !== 'string' && typeof r !== 'number')) {
+    if (
+      !Array.isArray(req.body.groupRoles) ||
+      req.body.groupRoles.some((r: unknown) => typeof r !== 'string' && typeof r !== 'number')
+    ) {
       return res.status(400).json({ success: false, error: 'Invalid groupRoles' });
     }
   }

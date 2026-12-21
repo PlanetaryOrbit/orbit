@@ -12,7 +12,7 @@ export default withPermissionCheck(handler, 'admin');
 
 function boardExists() {
   const filePath = path.join(process.cwd(), 'planetaryboard.rbxmx');
-  return fs.existsSync(filePath)
+  return fs.existsSync(filePath);
 }
 
 export async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -59,7 +59,7 @@ export async function handler(req: NextApiRequest, res: NextApiResponse) {
   } else {
     try {
       const filePath = path.join(process.cwd(), 'planetaryboard.rbxmx');
-      console.log(fs.existsSync(filePath))
+      console.log(fs.existsSync(filePath));
       xml_string = fs.readFileSync(filePath, { encoding: 'utf8' });
     } catch (error) {
       console.error('Failed to read local XML file:', error);
@@ -80,7 +80,10 @@ export async function handler(req: NextApiRequest, res: NextApiResponse) {
   }
 
   const host =
-    process.env.PLANETARY_CLOUD_URL || process.env.NEXTAUTH_URL || process.env.PUBLIC_URL || req.headers.host;
+    process.env.PLANETARY_CLOUD_URL ||
+    process.env.NEXTAUTH_URL ||
+    process.env.PUBLIC_URL ||
+    req.headers.host;
 
   if (!host) {
     console.error('No host available to construct URL');

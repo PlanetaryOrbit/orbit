@@ -32,7 +32,10 @@ test('role delete route scopes delete to workspace', () => {
 test('permissions manager requires workspace membership and workspace-scoped roles', () => {
   const src = read('utils/permissionsManager.ts');
   assert.match(src, /roles:\s*\{\s*where:\s*\{\s*workspaceGroupId:\s*workspaceId\s*\}\s*\}/);
-  assert.match(src, /workspaceMemberships:\s*\{\s*where:\s*\{\s*workspaceGroupId:\s*workspaceId\s*\}\s*\}/);
+  assert.match(
+    src,
+    /workspaceMemberships:\s*\{\s*where:\s*\{\s*workspaceGroupId:\s*workspaceId\s*\}\s*\}/,
+  );
   assert.match(src, /Stale roles must not recreate membership/);
   assert.match(src, /if \(!membership\) return res\.status\(401\)/);
 });
