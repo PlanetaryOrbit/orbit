@@ -245,6 +245,7 @@ const FEATURE_FLAGS = [
   'Policies',
   'Forms',
   'Recommendations',
+  'Applications',
   'DepartmentLeads',
 ];
 

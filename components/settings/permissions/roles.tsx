@@ -252,6 +252,11 @@ const RolesManager: FC<Props> = ({ roles, setRoles, grouproles }) => {
     Mail: {
       'Use mailbox': 'use_mail',
     },
+    Applications: {
+      'View applications': 'applications.view',
+      'Review applications': 'applications.review',
+      'Manage applications': 'applications.manage',
+    },
     Settings: {
       'Admin (Manage workspace)': 'admin',
       'Reset activity': 'reset_activity',

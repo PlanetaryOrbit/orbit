@@ -31,6 +31,7 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse<Data>) {
     getConfig('leaderboard', parseInt(req.query.id as string)),
     getConfig('policies', parseInt(req.query.id as string)),
     getConfig('recommendations', parseInt(req.query.id as string)),
+    getConfig('applications', parseInt(req.query.id as string)),
   ]);
 
   const keys = [
@@ -42,6 +43,7 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse<Data>) {
     'leaderboard',
     'policies',
     'recommendations',
+    'applications',
   ];
   return res.status(200).json({
     success: true,

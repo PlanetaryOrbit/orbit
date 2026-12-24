@@ -36,6 +36,7 @@ type Data = {
       resignationsEnabled: boolean;
       policiesEnabled: boolean;
       recommendationsEnabled: boolean;
+      applicationsEnabled: boolean;
       departmentLeadsEnabled: boolean;
       widgets: string[];
       allianceMaxStrikes: number;
@@ -143,6 +144,7 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
     allianceStrikesConfig,
     departmentLeadsConfig,
     recommendationsConfig,
+    applicationsConfig,
   ] = await Promise.all([
     getConfig('theme', workspace.groupId),
     getConfig('darkTheme', workspace.groupId),
@@ -157,6 +159,7 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
     getConfig('alliance_strikes', workspace.groupId),
     getConfig('department_leads', workspace.groupId),
     getConfig('recommendations', workspace.groupId),
+    getConfig('applications', workspace.groupId),
   ]);
   const sessionTypes = ['shift', 'training', 'event', 'other'];
   const sessionPermissions: Record<string, string> = {};
@@ -229,6 +232,9 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
     'Create API keys': 'manage_apikeys',
     'Manage features': 'manage_features',
     'Workspace customisation': 'workspace_customisation',
+    'View applications': 'applications.view',
+    'Review applications': 'applications.review',
+    'Manage applications': 'applications.manage',
   };
 
   const isAdmin = isWorkspaceAdmin;
@@ -262,6 +268,7 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
         resignationsEnabled: resignationsConfig?.enabled || false,
         policiesEnabled: policiesConfig?.enabled || false,
         recommendationsEnabled: recommendationsConfig?.enabled || false,
+        applicationsEnabled: applicationsConfig?.enabled || false,
         departmentLeadsEnabled: departmentLeadsConfig?.enabled || false,
         widgets: homeConfig?.widgets || [],
         allianceMaxStrikes: normalizeAllianceMaxStrikes(

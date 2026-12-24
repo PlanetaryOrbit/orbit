@@ -170,17 +170,19 @@ const Sidebar: NextPage<SidebarProps> = ({ isCollapsed, setIsCollapsed }) => {
   const { theme, setTheme, resolvedTheme } = useTheme();
   const mail = useMailSummary();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const docsEnabled = workspace.settings?.guidesEnabled ?? false;
-  const alliesEnabled = workspace.settings?.alliesEnabled ?? false;
-  const sessionsEnabled = workspace.settings?.sessionsEnabled ?? false;
-  const noticesEnabled = workspace.settings?.noticesEnabled ?? false;
-  const resignationsEnabled = workspace.settings?.resignationsEnabled ?? false;
-  const policiesEnabled = workspace.settings?.policiesEnabled ?? false;
-  const recommendationsEnabled = workspace.settings?.recommendationsEnabled ?? false;
+  const [docsEnabled, setDocsEnabled] = useState(false);
+  const [alliesEnabled, setAlliesEnabled] = useState(false);
+  const [sessionsEnabled, setSessionsEnabled] = useState(false);
+  const [noticesEnabled, setNoticesEnabled] = useState(false);
+  const [resignationsEnabled, setResignationsEnabled] = useState(false);
+  const [recommendationsEnabled, setRecommendationsEnabled] = useState(false);
+  const [policiesEnabled, setPoliciesEnabled] = useState(false);
+  const [applicationsEnabled, setApplicationsEnabled] = useState(false);
   const [pendingPolicyCount, setPendingPolicyCount] = useState(0);
   const [pendingNoticesCount, setPendingNoticesCount] = useState(0);
   const [pendingResignationsCount, setPendingResignationsCount] = useState(0);
   const [pendingRecommendationCount, setPendingRecommendationCount] = useState(0);
+  const [pendingApplicationsCount, setPendingApplicationsCount] = useState(0);
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const [mobileMoreVisible, setMobileMoreVisible] = useState(false);
   const [isStandalone, setIsStandalone] = useState(false);
@@ -251,6 +253,7 @@ const Sidebar: NextPage<SidebarProps> = ({ isCollapsed, setIsCollapsed }) => {
     if (pageName === 'Policies') return pendingPolicyCount;
     if (pageName === 'Notices') return pendingNoticesCount + pendingResignationsCount;
     if (pageName === 'Recommendations') return pendingRecommendationCount;
+    if (pageName === 'Applications') return pendingApplicationsCount;
     return 0;
   };
 
@@ -349,6 +352,17 @@ const Sidebar: NextPage<SidebarProps> = ({ isCollapsed, setIsCollapsed }) => {
           },
         ]
       : []),
+    ...(applicationsEnabled
+      ? [
+          {
+            name: 'Applications',
+            href: `/workspace/${workspace.groupId}/applications`,
+            icon: IconClipboardList,
+            filledIcon: IconClipboardListFilled,
+            accessible: true,
+          },
+        ]
+      : []),
     ...(recommendationsEnabled &&
     (workspace.yourPermission?.includes('recommend_promotions') ||
       workspace.yourPermission?.includes('manage_recommendations') ||
@@ -416,6 +430,22 @@ const Sidebar: NextPage<SidebarProps> = ({ isCollapsed, setIsCollapsed }) => {
   };
 
   useEffect(() => {
+    fetch(`/api/workspace/${workspace.groupId}/settings/general/configuration`)
+      .then((res) => res.json())
+      .then((data) => {
+        setDocsEnabled(data.value?.guides?.enabled ?? false);
+        setAlliesEnabled(data.value?.allies?.enabled ?? false);
+        setSessionsEnabled(data.value?.sessions?.enabled ?? false);
+        setNoticesEnabled(data.value?.notices?.enabled ?? false);
+        setResignationsEnabled(data.value?.resignations?.enabled ?? false);
+        setPoliciesEnabled(data.value?.policies?.enabled ?? false);
+        setRecommendationsEnabled(data.value?.recommendations?.enabled ?? false);
+        setApplicationsEnabled(data.value?.applications?.enabled ?? false);
+      })
+      .catch(() => setDocsEnabled(false));
+  }, [workspace.groupId]);
+
+  useEffect(() => {
     if (policiesEnabled) {
       fetch(`/api/workspace/${workspace.groupId}/policies/pending`)
         .then((res) => res.json())
@@ -442,6 +472,23 @@ const Sidebar: NextPage<SidebarProps> = ({ isCollapsed, setIsCollapsed }) => {
       setPendingRecommendationCount(0);
     }
   }, [workspace.groupId, recommendationsEnabled, workspace.yourPermission]);
+
+  useEffect(() => {
+    if (
+      applicationsEnabled &&
+      (workspace.yourPermission?.includes('applications.view') ||
+        workspace.yourPermission?.includes('applications.review') ||
+        workspace.yourPermission?.includes('applications.manage') ||
+        workspace.yourPermission?.includes('admin'))
+    ) {
+      fetch(`/api/workspace/${workspace.groupId}/applications/count`)
+        .then((res) => res.json())
+        .then((data) => data.success && setPendingApplicationsCount(data.pending || 0))
+        .catch(() => setPendingApplicationsCount(0));
+    } else {
+      setPendingApplicationsCount(0);
+    }
+  }, [workspace.groupId, applicationsEnabled, workspace.yourPermission]);
 
   useEffect(() => {
     if (

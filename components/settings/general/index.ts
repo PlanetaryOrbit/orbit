@@ -1,6 +1,7 @@
 import Activity from './activity';
 import Admin from './admin';
 import Alliances from './allies';
+import Applications from './applications';
 import Color from './color';
 import DepartmentLeads from './departmentLeads';
 import Forms from './form';
@@ -27,6 +28,7 @@ export {
   AuditLogs,
   Policies,
   Notices,
+  Applications,
   Resignations,
   Recommendations,
   DepartmentLeads,

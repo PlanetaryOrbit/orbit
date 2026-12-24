@@ -39,6 +39,9 @@ model workspace {
   staffResignations    staffResignation[]
   promotionRecommendations promotionRecommendation[]
   bans                 workspaceBan[]
+  applicationSettings       ApplicationSettings?
+  applicationPositions      ApplicationPosition[]
+  applicationSubmissions    ApplicationSubmission[]
 }
 
 model workspaceBan {
@@ -130,6 +133,10 @@ model user {
   ledDepartments            department[]            @relation("DepartmentLead")
   workspaceBans             workspaceBan[]          @relation("WorkspaceBanTarget")
   workspaceBansIssued       workspaceBan[]          @relation("WorkspaceBanActor")
+  createdApplicationPositions ApplicationPosition[] @relation("ApplicationPositionCreator")
+  applicationSubmissions      ApplicationSubmission[] @relation("ApplicationApplicant")
+  reviewedApplicationSubmissions ApplicationSubmission[] @relation("ApplicationReviewer")
+  applicationComments         ApplicationComment[]  @relation("ApplicationCommentAuthor")
 }
 
 model AuthSession {
@@ -847,4 +854,125 @@ model media {
   @@index([uploadedById])
   @@index([createdAt])
   @@index([sha256])
+}
+
+model ApplicationSettings {
+  id                  String    @id @default(uuid()) @db.Uuid
+  workspaceGroupId    Int       @unique
+  enabled             Boolean   @default(false)
+  discordWebhookUrl   String?
+  autoRankOnAccept    Boolean   @default(false)
+  defaultCooldownDays Int       @default(0)
+  publicApiKeyHash    String?
+  publicApiKeyPrefix  String?
+  publicApiKeyCreatedAt DateTime?
+  publicApiKeyLastUsedAt DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+  workspace           workspace @relation(fields: [workspaceGroupId], references: [groupId], onDelete: Cascade)
+
+  @@index([workspaceGroupId])
+}
+
+model ApplicationPosition {
+  id                    String                @id @default(uuid()) @db.Uuid
+  workspaceGroupId      Int
+  title                 String
+  description           String?
+  requirements          String?
+  status                String                @default("closed") // open | closed
+  department            String?
+  minGroupRank          Int?
+  minAccountAgeDays     Int?
+  cooldownDays          Int                   @default(0)
+  maxOpenApplications   Int                   @default(1)
+  autoRankTargetRoleId  Int?
+  closeDate             DateTime?
+  createdById           BigInt?
+  createdAt             DateTime              @default(now())
+  updatedAt             DateTime              @updatedAt
+  workspace             workspace             @relation(fields: [workspaceGroupId], references: [groupId], onDelete: Cascade)
+  createdBy             user?                 @relation("ApplicationPositionCreator", fields: [createdById], references: [userid], onDelete: SetNull)
+  questions             ApplicationQuestion[]
+  applications          ApplicationSubmission[]
+
+  @@index([workspaceGroupId, status])
+  @@index([workspaceGroupId, createdAt(sort: Desc)])
+  @@index([createdById])
+}
+
+model ApplicationQuestion {
+  id          String              @id @default(uuid()) @db.Uuid
+  positionId  String              @db.Uuid
+  label       String
+  helpText    String?
+  type        String              // short_text | long_text | multiple_choice | checkboxes | dropdown | number | yes_no
+  options     Json?
+  required    Boolean             @default(false)
+  minLength   Int?
+  maxLength   Int?
+  order       Int                 @default(0)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  position    ApplicationPosition @relation(fields: [positionId], references: [id], onDelete: Cascade)
+  answers     ApplicationAnswer[]
+
+  @@index([positionId, order])
+}
+
+model ApplicationSubmission {
+  id               String              @id @default(uuid()) @db.Uuid
+  workspaceGroupId Int
+  positionId       String              @db.Uuid
+  applicantUserId  BigInt?
+  applicantRobloxId BigInt
+  applicantUsername String?
+  status           String              @default("pending") // pending | accepted | denied | withdrawn
+  reviewerId       BigInt?
+  decisionReason   String?
+  reviewedAt       DateTime?
+  rankApplied      Boolean             @default(false)
+  rankError        String?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+  workspace        workspace           @relation(fields: [workspaceGroupId], references: [groupId], onDelete: Cascade)
+  position         ApplicationPosition @relation(fields: [positionId], references: [id], onDelete: Cascade)
+  applicant        user?               @relation("ApplicationApplicant", fields: [applicantUserId], references: [userid], onDelete: SetNull)
+  reviewer         user?               @relation("ApplicationReviewer", fields: [reviewerId], references: [userid], onDelete: SetNull)
+  answers          ApplicationAnswer[]
+  comments         ApplicationComment[]
+
+  @@index([workspaceGroupId, status, createdAt(sort: Desc)])
+  @@index([workspaceGroupId, positionId, status])
+  @@index([positionId, createdAt(sort: Desc)])
+  @@index([applicantRobloxId, workspaceGroupId])
+  @@index([applicantUserId])
+  @@index([reviewerId])
+}
+
+model ApplicationAnswer {
+  id             String                @id @default(uuid()) @db.Uuid
+  applicationId  String                @db.Uuid
+  questionId     String                @db.Uuid
+  value          Json
+  createdAt      DateTime              @default(now())
+  application    ApplicationSubmission @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  question       ApplicationQuestion   @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([applicationId, questionId])
+  @@index([questionId])
+}
+
+model ApplicationComment {
+  id            String                @id @default(uuid()) @db.Uuid
+  applicationId String                @db.Uuid
+  authorId      BigInt?
+  content       String
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+  application   ApplicationSubmission @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  author        user?                 @relation("ApplicationCommentAuthor", fields: [authorId], references: [userid], onDelete: SetNull)
+
+  @@index([applicationId, createdAt(sort: Desc)])
+  @@index([authorId])
 }

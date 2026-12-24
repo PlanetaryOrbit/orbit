@@ -108,6 +108,9 @@ const PERMISSION_LABELS: Record<string, string> = {
   other: 'Other',
   recommend_promotions: 'Promotion Recommendations - Submit',
   manage_recommendations: 'Promotion Recommendations - Manage',
+  'applications.view': 'View applications',
+  'applications.review': 'Review applications',
+  'applications.manage': 'Manage applications',
 };
 
 type WebhookRes = {
