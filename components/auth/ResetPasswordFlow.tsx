@@ -1,6 +1,5 @@
 import { getApiErrorMessage } from '@/utils/apiErrorMessage';
 import axios from 'axios';
-import { useState } from 'react';
 
 import IdentityStep from './IdentityStep';
 import NewPasswordForm from './NewPasswordForm';
@@ -12,19 +11,25 @@ const VERIFICATION_FAILED = 'Verification failed';
 
 type ResetPasswordFlowProps = {
   step: ResetStep;
+  username: string;
+  session: ResetSession | null;
+  emailCode: string;
+  onStart: (username: string, session: ResetSession) => void;
   onStepChange: (step: ResetStep) => void;
+  onEmailVerified: (code: string) => void;
   onComplete: () => void;
 };
 
 export default function ResetPasswordFlow({
   step,
+  username,
+  session,
+  emailCode,
+  onStart,
   onStepChange,
+  onEmailVerified,
   onComplete,
 }: ResetPasswordFlowProps) {
-  const [username, setUsername] = useState('');
-  const [session, setSession] = useState<ResetSession | null>(null);
-  const [emailCode, setEmailCode] = useState('');
-
   const verifyEmailCode = async (current: ResetSession, code: string) => {
     try {
       const { data } = await axios.post('/api/auth/reset/verify', {
@@ -34,8 +39,7 @@ export default function ResetPasswordFlow({
 
       if (!data.success) return VERIFICATION_FAILED;
 
-      setEmailCode(code);
-      onStepChange(3);
+      onEmailVerified(code);
       return null;
     } catch (error) {
       return getApiErrorMessage(error, VERIFICATION_FAILED);
@@ -60,12 +64,7 @@ export default function ResetPasswordFlow({
     return (
       <RequestStep
         username={username}
-        onContinue={(nextUsername, nextSession) => {
-          setUsername(nextUsername);
-          setSession(nextSession);
-          setEmailCode('');
-          onStepChange(1);
-        }}
+        onContinue={onStart}
       />
     );
   }

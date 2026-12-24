@@ -1,6 +1,6 @@
 import AuthShell from '@/components/auth/AuthShell';
 import { RESET_STEP_COUNT } from '@/components/auth/reset/types';
-import type { ResetStep } from '@/components/auth/reset/types';
+import type { ResetSession, ResetStep } from '@/components/auth/reset/types';
 import ResetPasswordFlow from '@/components/auth/ResetPasswordFlow';
 import { useLoginAppearance } from '@/hooks/useLoginAppearance';
 import type { NextPage } from 'next';
@@ -11,6 +11,9 @@ import { useState } from 'react';
 const ForgotPassword: NextPage = () => {
   const appearance = useLoginAppearance();
   const [step, setStep] = useState<ResetStep>(0);
+  const [username, setUsername] = useState('');
+  const [session, setSession] = useState<ResetSession | null>(null);
+  const [emailCode, setEmailCode] = useState('');
 
   if (!appearance.loaded) return null;
 
@@ -30,7 +33,20 @@ const ForgotPassword: NextPage = () => {
       >
         <ResetPasswordFlow
           step={step}
+          username={username}
+          session={session}
+          emailCode={emailCode}
+          onStart={(nextUsername, nextSession) => {
+            setUsername(nextUsername);
+            setSession(nextSession);
+            setEmailCode('');
+            setStep(1);
+          }}
           onStepChange={setStep}
+          onEmailVerified={(code) => {
+            setEmailCode(code);
+            setStep(3);
+          }}
           onComplete={() => Router.push('/')}
         />
       </AuthShell>
