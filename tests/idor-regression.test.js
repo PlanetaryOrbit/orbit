@@ -53,3 +53,20 @@ test('upcoming birthdays endpoint does not self-enrol members', () => {
   assert.doesNotMatch(src, /workspaceMember\.upsert/);
   assert.match(src, /Not a workspace member/);
 });
+
+test('public logbook endpoints scope entries to the workspace and check key permissions', () => {
+  const base = 'pages/api/public/v1/workspace/[id]/member/[userId]/logbook';
+  const list = read(`${base}/index.ts`);
+  const entry = read(`${base}/[entryId].ts`);
+
+  for (const src of [list, entry]) {
+    assert.match(src, /export default withKey\(handler\)/);
+    assert.match(src, /apiKeyHasPermission\(req, workspaceId, /);
+  }
+  assert.match(list, /where = \{ workspaceGroupId: workspaceId, userId/);
+  assert.match(
+    entry,
+    /findFirst\(\{\s*where: \{ id: entryId, workspaceGroupId: workspaceId, userId \}/,
+  );
+  assert.match(entry, /DELETE: 'logbook_delete'/);
+});

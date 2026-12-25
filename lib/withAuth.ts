@@ -53,6 +53,10 @@ export interface AuthenticatedRequest extends NextApiRequest {
 
 export interface APIRequest extends NextApiRequest {
   workspaceId?: bigint;
+  apiKey?: {
+    id: string;
+    createdById: bigint;
+  };
 }
 
 // The board key is shipped inside the downloadable planetaryboard.rbxmx model,
@@ -182,6 +186,10 @@ export function withKey(
             });
           }
 
+          (req as APIRequest).apiKey = {
+            id: key.id,
+            createdById: BigInt(key.createdById),
+          };
           authenticated = true;
         }
       }
