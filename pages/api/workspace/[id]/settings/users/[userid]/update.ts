@@ -37,12 +37,12 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
     include: {
       roles: {
         where: {
-          workspaceGroupId,
+          workspaceGroupId: workspaceId,
         },
       },
       workspaceMemberships: {
         where: {
-          workspaceGroupId,
+          workspaceGroupId: workspaceId,
         },
       },
     },
@@ -57,7 +57,7 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
   const newrole = await prisma.role.findFirst({
     where: {
       id: roleId,
-      workspaceGroupId,
+      workspaceGroupId: workspaceId,
     },
   });
   if (!newrole) {
@@ -129,7 +129,7 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
 
   if (user.roles[0].id !== newrole.id) {
     await sendRankChangedEmail(BigInt(userId), {
-      workspaceGroupId,
+      workspaceGroupId: workspaceId,
       previousRoleName: user.roles[0].name,
       newRoleName: newrole.name,
     });
