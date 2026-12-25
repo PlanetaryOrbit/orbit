@@ -48,14 +48,12 @@ export default withPermissionCheck(async (req: NextApiRequest, res: NextApiRespo
     robloxUserId: userId,
   });
   if (!eligibility.eligible) {
-    return res
-      .status(400)
-      .json({
-        success: false,
-        error: eligibility.reasons[0] || 'You are not eligible to apply',
-        reasons: eligibility.reasons,
-        eligibility,
-      });
+    return res.status(400).json({
+      success: false,
+      error: eligibility.reasons[0] || 'You are not eligible to apply',
+      reasons: eligibility.reasons,
+      eligibility,
+    });
   }
 
   const answersIn =

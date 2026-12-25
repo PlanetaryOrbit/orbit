@@ -46,14 +46,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   const eligibility = await computeEligibility({ workspaceGroupId, position, robloxUserId });
   if (!eligibility.eligible) {
-    return res
-      .status(400)
-      .json({
-        success: false,
-        error: eligibility.reasons[0] || 'Not eligible',
-        reasons: eligibility.reasons,
-        eligibility,
-      });
+    return res.status(400).json({
+      success: false,
+      error: eligibility.reasons[0] || 'Not eligible',
+      reasons: eligibility.reasons,
+      eligibility,
+    });
   }
 
   const answersIn =

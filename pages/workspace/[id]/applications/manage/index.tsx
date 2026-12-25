@@ -112,7 +112,7 @@ const ManageApplications: pageWithLayout = () => {
             </div>
           ))}
         </div>
-  
+
         <DocsPanel className='p-4 sm:p-5'>
           <div className='flex flex-wrap gap-3 items-end'>
             <div className='flex-1 min-w-[220px]'>
@@ -170,7 +170,7 @@ const ManageApplications: pageWithLayout = () => {
             </button>
           </div>
         </DocsPanel>
-  
+
         <DocsPanel className='overflow-hidden'>
           <div className='overflow-x-auto'>
             <table className='min-w-full text-sm'>

@@ -87,12 +87,10 @@ export default withPermissionCheck(
         discordWebhookUrl &&
         !/^https:\/\/(discord(app)?\.com)\/api\/webhooks\//.test(discordWebhookUrl)
       ) {
-        return res
-          .status(400)
-          .json({
-            success: false,
-            error: 'Discord webhook URL must be a valid Discord webhook URL',
-          });
+        return res.status(400).json({
+          success: false,
+          error: 'Discord webhook URL must be a valid Discord webhook URL',
+        });
       }
       const defaultCooldownDays =
         req.body?.defaultCooldownDays !== undefined

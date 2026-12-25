@@ -81,14 +81,12 @@ export default withPermissionCheck(
         { rankApplied, rankError },
       );
     } catch {}
-    return res
-      .status(200)
-      .json({
-        success: rankApplied,
-        application: serializeBigInts(updated),
-        rankApplied,
-        rankError,
-      });
+    return res.status(200).json({
+      success: rankApplied,
+      application: serializeBigInts(updated),
+      rankApplied,
+      rankError,
+    });
   },
   ['applications.review', 'applications.manage'],
 );
