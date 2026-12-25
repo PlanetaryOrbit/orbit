@@ -28,6 +28,10 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
   const userRole = user?.roles?.[0];
   const hasAdminPermission = userRole?.permissions?.includes('admin') || isAdmin;
 
+  if (!hasAdminPermission) {
+    return res.status(403).json({ success: false, error: 'Forbidden' });
+  }
+
   if (req.method === 'GET') {
     try {
       const config = await getConfig('roblox_opencloud', workspaceId);
@@ -47,10 +51,6 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
   }
 
   if (req.method === 'PATCH') {
-    if (!hasAdminPermission) {
-      return res.status(403).json({ success: false, error: 'Forbidden' });
-    }
-
     try {
       const { enabled } = req.body as { enabled?: boolean; key?: string };
       const hasKeyField = Object.prototype.hasOwnProperty.call(req.body, 'key');
