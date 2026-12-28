@@ -5,6 +5,7 @@ import prisma from '@/utils/database';
 import { getSessionByToken } from '@/utils/session';
 import { isUserBanned } from '@/utils/workspaceBans';
 import * as cookie from 'cookie';
+import { validateCsrf } from '@/utils/csrf';
 import type {
   NextApiHandler,
   NextApiRequest,
@@ -134,6 +135,14 @@ export function withAuth(
         return res.status(403).json({
           success: false,
           error: 'Banned from this workspace',
+        });
+      }
+
+      // This is potentionally a problem, we verify CSRF globally but that does cause a lot of unplanned behavior.
+      if (!validateCsrf(req, res)) {
+        return res.status(403).json({
+          success: false,
+          error: 'CSRF validation failed. Invalid origin or referer.',
         });
       }
 

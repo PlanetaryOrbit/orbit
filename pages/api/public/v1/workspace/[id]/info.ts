@@ -1,9 +1,12 @@
+import { withKey } from '@/lib/withAuth';
 import { getConfig } from '@/utils/configEngine';
 import prisma from '@/utils/database';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import * as noblox from 'noblox.js';
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default withKey(handler);
+
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'GET')
     return res.status(405).json({ success: false, error: 'Method not allowed' });
 

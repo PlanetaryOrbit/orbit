@@ -4,6 +4,7 @@ import {
   findLatestResetState,
   isEmailResetCodeValid,
   isVerificationExpired,
+  checkResetCodeAttemptLimit
 } from '@/utils/verification';
 import { NextApiRequest, NextApiResponse } from 'next';
 
@@ -35,8 +36,18 @@ async function authHandler(req: NextApiRequest, res: NextApiResponse) {
       return res.status(400).json({ success: false, error: 'Invalid verification session' });
     }
 
+    if (!(await checkResetCodeAttemptLimit(userIdBigInt))) {
+      return res.status(429).json({
+        success: false,
+        error: 'Too many verification attempts. Please try again later.',
+      });
+    }
+
     if (!isEmailResetCodeValid(verification, req.body.code)) {
-      return res.status(400).json({ success: false, error: 'That code is not correct' });
+      return res.status(400).json({
+        success: false,
+        error: 'That code is not correct',
+      });
     }
 
     return res.status(200).json({ success: true });

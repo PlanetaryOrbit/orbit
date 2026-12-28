@@ -1,10 +1,13 @@
 import prisma from '@/utils/database';
 import { sendPasswordChangedEmail } from '@/utils/emailEvents';
 import { checkRateLimit, sendRateLimitExceeded } from '@/utils/rateLimit';
+import { invalidateUserProfileCache } from '@/utils/accountCache';
+import { deleteAllUserSessions } from '@/utils/session';
 import {
   findLatestResetState,
   isEmailResetCodeValid,
   isVerificationExpired,
+  checkResetCodeAttemptLimit,
 } from '@/utils/verification';
 import bcryptjs from 'bcryptjs';
 import { NextApiRequest, NextApiResponse } from 'next';
@@ -34,8 +37,19 @@ async function authHandler(req: NextApiRequest, res: NextApiResponse) {
   if (!verification || !verification.isReset || isVerificationExpired(verification.createdAt))
     return res.status(400).json({ success: false, error: 'Invalid verification session' });
 
-  if (!isEmailResetCodeValid(verification, req.body.code))
-    return res.status(400).json({ success: false, error: 'That code is not correct' });
+  if (!(await checkResetCodeAttemptLimit(userIdBigInt))) {
+    return res.status(429).json({
+      success: false,
+      error: 'Too many verification attempts. Please try again later.',
+    });
+  }
+
+  if (!isEmailResetCodeValid(verification, req.body.code)) {
+    return res.status(400).json({
+      success: false,
+      error: 'That code is not correct',
+    });
+  }
 
   const { userId } = verification;
 
@@ -47,6 +61,8 @@ async function authHandler(req: NextApiRequest, res: NextApiResponse) {
     where: { userid: BigInt(userId) },
     data: { passwordhash: hash },
   });
+  await deleteAllUserSessions(userId);
+  await invalidateUserProfileCache(userId);
 
   await prisma.verificationState.delete({
     where: { id: verification.id },

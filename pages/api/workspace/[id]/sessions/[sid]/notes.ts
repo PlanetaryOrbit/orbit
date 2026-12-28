@@ -62,6 +62,22 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
     return res.status(404).json({ success: false, error: 'Session not found' });
   }
 
+  const membership = await prisma.workspaceMember.findUnique({
+    where: {
+      workspaceGroupId_userId: {
+        workspaceGroupId: Number(id),
+        userId: req.auth.userId,
+      },
+    },
+  });
+
+  if (!membership) {
+    return res.status(403).json({
+      success: false,
+      error: 'Not a member of this workspace',
+    });
+  }
+
   if (req.method === 'POST') {
     if (!validateCsrf(req, res)) {
       return res.status(403).json({
