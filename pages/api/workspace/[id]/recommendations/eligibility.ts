@@ -1,6 +1,7 @@
 import { withAuth } from '@/lib/withAuth';
 import { getRecommendationEligibility } from '@/utils/recommendations';
 import type { NextApiRequest, NextApiResponse } from 'next';
+import prisma from '@/utils/database';
 
 type Data = {
   success: boolean;
@@ -34,6 +35,21 @@ async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
 
   const workspaceGroupId = Number.parseInt(req.query.id as string, 10);
   const targetId = Number.parseInt(req.query.target as string, 10);
+  const membership = await prisma.workspaceMember.findUnique({
+    where: {
+      workspaceGroupId_userId: {
+        workspaceGroupId,
+        userId,
+      },
+    },
+  });
+
+  if (!membership) {
+    return res.status(403).json({
+      success: false,
+      error: 'Not a member of this workspace',
+    });
+  }
 
   if (
     !Number.isSafeInteger(workspaceGroupId) ||

@@ -25,6 +25,21 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
   if (!req.auth.userId) {
     return res.status(401).json({ success: false, error: 'Unauthorized' });
   }
+  const membership = await prisma.workspaceMember.findUnique({
+    where: {
+      workspaceGroupId_userId: {
+        workspaceGroupId: parseInt(req.query.id as string),
+        userId: req.auth.userId,
+      },
+    },
+  });
+
+  if (!membership) {
+    return res.status(403).json({
+      success: false,
+      error: 'Not a member of this workspace',
+    });
+  }
   const workspace = await prisma.workspace.findFirst({
     where: {
       groupId: parseInt(req.query.id as string),

@@ -76,6 +76,21 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
   if (!req.query.vid) return res.status(400).json({ success: false, error: 'Missing ally id' });
   if (typeof req.query.aid !== 'string')
     return res.status(400).json({ success: false, error: 'Invalid ally id' });
+  const visitExists = await prisma.allyVisit.findFirst({
+    where: {
+      id: req.query.vid as string,
+      allyId: req.query.aid as string,
+      ally: {
+        workspaceGroupId: Number(req.query.id),
+      },
+    },
+  });
+  if (!visitExists) {
+    return res.status(404).json({
+      success: false,
+      error: 'Visit not found',
+    });
+  }
   if (req.method == 'DELETE') {
     try {
       // @ts-ignore
@@ -105,11 +120,9 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
         updateData.participants = req.body.participants.map((p: number) => BigInt(p));
       }
 
-      // @ts-ignore
       const visit = await prisma.allyVisit.update({
         where: {
-          // @ts-ignore
-          id: req.query.vid,
+          id: req.query.vid as string,
         },
         data: updateData,
       });

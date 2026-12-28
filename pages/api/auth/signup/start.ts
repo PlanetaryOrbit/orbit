@@ -5,6 +5,8 @@ import { getUsername, getDisplayName } from '@/utils/userinfoEngine';
 import { generateVerificationCode } from '@/utils/verification';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import * as noblox from 'noblox.js';
+import crypto from 'crypto';
+import cookie from 'cookie';
 
 type Data = {
   success: boolean;
@@ -50,6 +52,22 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
   await prisma.validationState.create({
     data: { userId: userid, code },
   });
+
+  const proof = crypto
+    .createHmac('sha256', process.env.SESSION_SECRET) // uh oh, scary
+    .update(`${userid}:${code}`)
+    .digest('hex');
+
+  res.setHeader(
+    'Set-Cookie',
+    cookie.serialize('orbit_signup_proof', proof, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 15 * 60,
+    }),
+  );
 
   const [thumbnail, displayName] = await Promise.all([
     getRobloxThumbnail(userid).catch(() => ''),

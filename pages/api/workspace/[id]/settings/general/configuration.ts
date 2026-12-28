@@ -21,6 +21,21 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse<Data>) {
   if (req.method !== 'GET')
     return res.status(405).json({ success: false, error: 'Method not allowed' });
   if (!req.auth.userId) return res.status(401).json({ success: false, error: 'Not logged in' });
+  const membership = await prisma.workspaceMember.findUnique({
+    where: {
+      workspaceGroupId_userId: {
+        workspaceGroupId: parseInt(req.query.id as string),
+        userId: req.auth.userId,
+      },
+    },
+  });
+
+  if (!membership) {
+    return res.status(403).json({
+      success: false,
+      error: 'Not a member of this workspace',
+    });
+  }
 
   const configuration = await Promise.all([
     getConfig('guides', parseInt(req.query.id as string)),

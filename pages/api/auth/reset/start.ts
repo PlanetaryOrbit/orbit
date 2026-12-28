@@ -4,7 +4,6 @@ import { checkRateLimit, sendRateLimitExceeded } from '@/utils/rateLimit';
 import { getRobloxThumbnail, getRobloxDisplayName } from '@/utils/roblox';
 import { generateEmailResetCode, hashEmailResetCode, maskEmail } from '@/utils/verification';
 import type { NextApiRequest, NextApiResponse } from 'next';
-import * as noblox from 'noblox.js';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'POST')
@@ -28,28 +27,29 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     });
   }
 
-  const authid = (await noblox.getIdFromUsername(username).catch(() => null)) as number | undefined;
-  if (!authid) return res.status(404).json({ success: false, error: 'Roblox user not found' });
-
   const emailCode = generateEmailResetCode();
+  const userId = existingUser.userid;
 
   await prisma.verificationState.deleteMany({
-    where: { userId: BigInt(authid), isReset: true },
-  });
-
-  await prisma.verificationState.create({
-    data: {
-      code: hashEmailResetCode(BigInt(authid), emailCode),
-      userId: BigInt(authid),
+    where: {
+      userId,
       isReset: true,
     },
   });
 
-  await sendPasswordResetCode(existingUser.userid, emailCode);
+  await prisma.verificationState.create({
+    data: {
+      code: hashEmailResetCode(userId, emailCode),
+      userId,
+      isReset: true,
+    },
+  });
+
+  await sendPasswordResetCode(userId, emailCode);
 
   const [thumbnail, displayName] = await Promise.all([
-    getRobloxThumbnail(authid).catch(() => ''),
-    getRobloxDisplayName(authid).catch(() => username),
+    getRobloxThumbnail(Number(existingUser.userid)).catch(() => ''),
+    getRobloxDisplayName(Number(existingUser.userid)).catch(() => username),
   ]);
 
   res.status(200).json({

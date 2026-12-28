@@ -9,6 +9,7 @@ import { withPermissionCheck } from '@/utils/permissionsManager';
 // Next.js API route support: https://nextjs.org/docs/api-routes/introduction
 import type { NextApiRequest, NextApiResponse } from 'next';
 
+
 type RoleOut = Omit<role, 'groupRoles'> & { groupRoles: string[] };
 
 type Data = {

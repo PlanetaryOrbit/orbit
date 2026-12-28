@@ -124,7 +124,9 @@ export default async function handler(req: AuthenticatedRequest, res: NextApiRes
     const email = profile.emailAddresses?.[0]?.value ?? null;
 
     if (emailFiltration) {
-      if (!email?.includes(emailFiltration)) {
+      const allowedDomain = emailFiltration.trim().toLowerCase().replace(/^@/, '');
+      const emailDomain = email?.split('@').pop()?.toLowerCase();
+      if (!emailDomain || emailDomain !== allowedDomain) {
         return res.redirect(
           isLink ? accountError('unauthorized-domain') : '/login?error=unauthorized-domain',
         );

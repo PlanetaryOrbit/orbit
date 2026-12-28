@@ -80,6 +80,20 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
   if (!name || !time) return res.status(400).json({ success: false, error: 'Missing content' });
 
   try {
+    const ally = await prisma.ally.findFirst({
+        where: {
+          id: req.query.aid as string,
+          workspaceGroupId: Number(req.query.id),
+        },
+      });
+
+      if (!ally) {
+        return res.status(404).json({
+          success: false,
+          error: 'Ally not found',
+        });
+      }
+
     const visit = await prisma.allyVisit.create({
       data: {
         hostId: req.auth.userId,
