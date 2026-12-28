@@ -1,5 +1,6 @@
 import prisma from '@/utils/database';
 import { withPermissionCheck } from '@/utils/permissionsManager';
+import { isSessionInWorkspace } from '@/utils/sessionScope';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
 const roleAssignmentLimits: { [key: string]: { count: number; resetTime: number } } = {};
@@ -53,6 +54,10 @@ async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
       success: false,
       error: 'Invalid action. Must be "claim" or "unclaim"',
     });
+  }
+
+  if (!(await isSessionInWorkspace(sid, req.query.id))) {
+    return res.status(404).json({ success: false, error: 'Session not found' });
   }
 
   try {

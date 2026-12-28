@@ -1,5 +1,6 @@
 import prisma from '@/utils/database';
 import { withPermissionCheck } from '@/utils/permissionsManager';
+import { isSessionInWorkspace } from '@/utils/sessionScope';
 import { NextApiRequest, NextApiResponse } from 'next';
 
 type Data = {
@@ -22,6 +23,10 @@ async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
 
   if (!name || typeof name !== 'string' || !name.trim()) {
     return res.status(400).json({ success: false, error: 'Session name is required' });
+  }
+
+  if (!(await isSessionInWorkspace(sessionId, req.query.id))) {
+    return res.status(404).json({ success: false, error: 'Session not found' });
   }
 
   try {

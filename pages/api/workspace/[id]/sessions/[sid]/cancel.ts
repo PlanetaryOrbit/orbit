@@ -1,5 +1,6 @@
 import prisma from '@/utils/database';
 import { withPermissionCheck } from '@/utils/permissionsManager';
+import { isSessionInWorkspace } from '@/utils/sessionScope';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
 type Data = {
@@ -25,6 +26,10 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
   const sessionId = req.query.sid as string;
 
   if (!sessionId) return res.status(400).json({ success: false, error: 'Session ID is required' });
+
+  if (!(await isSessionInWorkspace(sessionId, req.query.id))) {
+    return res.status(404).json({ success: false, error: 'Session not found' });
+  }
 
   if (req.method === 'PATCH') {
     const { reason } = req.body;

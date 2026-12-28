@@ -1,6 +1,7 @@
 import { AuthenticatedRequest } from '@/lib/withAuth';
 import prisma from '@/utils/database';
 import { withPermissionCheck } from '@/utils/permissionsManager';
+import { isSessionInWorkspace } from '@/utils/sessionScope';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
 type Data = {
@@ -29,6 +30,10 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
       success: false,
       error: "Invalid or missing updateScope. Must be 'single', 'future', or 'all'",
     });
+  }
+
+  if (!(await isSessionInWorkspace(sid, req.query.id))) {
+    return res.status(404).json({ success: false, error: 'Session not found' });
   }
 
   try {
