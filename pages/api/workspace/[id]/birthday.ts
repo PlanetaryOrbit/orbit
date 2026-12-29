@@ -29,22 +29,22 @@ export default withAuth(async function handler(req: AuthenticatedRequest, res: N
     ) {
       return res.status(400).json({ success: false, error: 'Invalid day or month' });
     }
-    const now = new Date();
-    await prisma.workspaceMember.upsert({
-      where: { workspaceGroupId_userId: { workspaceGroupId, userId: userid } },
-      update: {
+
+    const key = { workspaceGroupId_userId: { workspaceGroupId, userId: userid } };
+    const membership = await prisma.workspaceMember.findUnique({
+      where: key,
+      select: { userId: true },
+    });
+    if (!membership) {
+      return res.status(403).json({ success: false, error: 'Not a workspace member' });
+    }
+
+    await prisma.workspaceMember.update({
+      where: key,
+      data: {
         birthdayDay: day,
         birthdayMonth: month,
         ...(timezone && { timezone }),
-        joinDate: now,
-      },
-      create: {
-        workspaceGroupId,
-        userId: userid,
-        birthdayDay: day,
-        birthdayMonth: month,
-        timezone: timezone || 'UTC',
-        joinDate: now,
       },
     });
     return res.json({ success: true });
