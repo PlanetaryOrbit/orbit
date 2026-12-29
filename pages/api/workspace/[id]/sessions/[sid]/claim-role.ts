@@ -56,11 +56,11 @@ async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
     });
   }
 
-  if (!(await isSessionInWorkspace(sid, req.query.id))) {
-    return res.status(404).json({ success: false, error: 'Session not found' });
-  }
-
   try {
+    if (!(await isSessionInWorkspace(sid, req.query.id))) {
+      return res.status(404).json({ success: false, error: 'Session not found' });
+    }
+
     const session = await prisma.session.findUnique({
       where: { id: sid as string },
       include: {

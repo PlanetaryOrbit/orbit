@@ -32,11 +32,11 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
     });
   }
 
-  if (!(await isSessionInWorkspace(sid, req.query.id))) {
-    return res.status(404).json({ success: false, error: 'Session not found' });
-  }
-
   try {
+    if (!(await isSessionInWorkspace(sid, req.query.id))) {
+      return res.status(404).json({ success: false, error: 'Session not found' });
+    }
+
     const originalSession = await prisma.session.findUnique({
       where: { id: sid as string },
       include: { schedule: true },

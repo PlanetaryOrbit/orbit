@@ -27,10 +27,6 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
 
   if (!sessionId) return res.status(400).json({ success: false, error: 'Session ID is required' });
 
-  if (!(await isSessionInWorkspace(sessionId, req.query.id))) {
-    return res.status(404).json({ success: false, error: 'Session not found' });
-  }
-
   if (req.method === 'PATCH') {
     const { reason } = req.body;
 
@@ -38,6 +34,10 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
       return res.status(400).json({ success: false, error: 'A cancellation reason is required' });
 
     try {
+      if (!(await isSessionInWorkspace(sessionId, req.query.id))) {
+        return res.status(404).json({ success: false, error: 'Session not found' });
+      }
+
       const session = await prisma.session.findUnique({
         where: { id: sessionId },
       });
@@ -73,6 +73,10 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
     }
   } else if (req.method === 'DELETE') {
     try {
+      if (!(await isSessionInWorkspace(sessionId, req.query.id))) {
+        return res.status(404).json({ success: false, error: 'Session not found' });
+      }
+
       const session = await prisma.session.findUnique({
         where: { id: sessionId },
       });
