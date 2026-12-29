@@ -1,5 +1,6 @@
 import { AuthenticatedRequest, withAuth } from '@/lib/withAuth';
 import { fetchworkspace } from '@/utils/configEngine';
+import prisma from '@/utils/database';
 import type { NextApiResponse } from 'next';
 import * as noblox from 'noblox.js';
 

@@ -1,7 +1,7 @@
+import { invalidateUserProfileCache } from '@/utils/accountCache';
 import prisma from '@/utils/database';
 import { sendPasswordChangedEmail } from '@/utils/emailEvents';
 import { checkRateLimit, sendRateLimitExceeded } from '@/utils/rateLimit';
-import { invalidateUserProfileCache } from '@/utils/accountCache';
 import { deleteAllUserSessions } from '@/utils/session';
 import {
   findLatestResetState,

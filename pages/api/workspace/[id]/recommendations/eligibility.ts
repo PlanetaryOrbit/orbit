@@ -1,7 +1,7 @@
 import { withAuth } from '@/lib/withAuth';
+import prisma from '@/utils/database';
 import { getRecommendationEligibility } from '@/utils/recommendations';
 import type { NextApiRequest, NextApiResponse } from 'next';
-import prisma from '@/utils/database';
 
 type Data = {
   success: boolean;

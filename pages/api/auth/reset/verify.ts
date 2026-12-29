@@ -4,7 +4,7 @@ import {
   findLatestResetState,
   isEmailResetCodeValid,
   isVerificationExpired,
-  checkResetCodeAttemptLimit
+  checkResetCodeAttemptLimit,
 } from '@/utils/verification';
 import { NextApiRequest, NextApiResponse } from 'next';
 

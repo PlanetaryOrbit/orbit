@@ -1,6 +1,6 @@
 import * as crypto from 'crypto';
-import cache from '@/utils/cache';
 
+import cache from '@/utils/cache';
 import prisma from '@/utils/database';
 
 export const VERIFICATION_TTL_MS = 15 * 60 * 1000;
