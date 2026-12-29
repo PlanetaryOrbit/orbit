@@ -9,7 +9,10 @@ services:
         DATABASE_CONFIGURED: ${DATABASE_URL:+true}
     environment:
       SESSION_SECRET: ${SESSION_SECRET}
-      DATABASE_URL: ${DATABASE_URL:-postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}}
+      DATABASE_URL: ${DATABASE_URL:-}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-tovy}
       NEXTAUTH_URL: ${NEXTAUTH_URL:-}
       PUBLIC_URL: ${PUBLIC_URL:-}
       PLANETARY_CLOUD_URL: ${PLANETARY_CLOUD_URL:-}
@@ -38,21 +41,19 @@ services:
         condition: service_healthy
     ports:
       - '3000:3000'
-    command: >
-      sh -c "pnpm exec prisma migrate deploy && pnpm run start"
 
   db:
     image: 'postgres:latest'
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB} -h localhost']
+      test: ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}" -h localhost']
       interval: 5s
       timeout: 5s
       retries: 10
     restart: unless-stopped
     environment:
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-tovy}
     ports:
       - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
     volumes:

@@ -98,6 +98,14 @@ Prefer to host on your own Vercel account? Deploy in seconds:
 
 For full self-hosting instructions, refer to the [official documentation](https://docs.planetaryapp.cloud).
 
+#### Docker Compose (with bundled Postgres)
+
+1. Copy the example env file: `cp .env.example .env`.
+2. Edit `.env` and set a strong `SESSION_SECRET` and `POSTGRES_PASSWORD` (and uncomment `POSTGRES_PASSWORD`). Leave `DATABASE_URL` commented out — Compose builds it for the internal `db` service automatically.
+3. Start the stack: `docker compose up -d --build`.
+
+To use an external Postgres database instead, set `DATABASE_URL` to the full connection string (with special characters in the password percent-encoded, e.g. `@` as `%40` and `/` as `%2F`).
+
 #### System Requirements
 
 Orbit is designed to run on a small Linux server, but we recommend giving it enough resources for Node.js, dependency installation, and Next.js builds.
