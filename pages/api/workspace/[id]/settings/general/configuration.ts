@@ -1,5 +1,6 @@
 import { AuthenticatedRequest, withAuth } from '@/lib/withAuth';
 import { getConfig } from '@/utils/configEngine';
+import prisma from '@/utils/database';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
 type Data = {

@@ -1,15 +1,16 @@
+import crypto from 'crypto';
+
 import { setSessionCookie } from '@/utils/authCookies';
 import fetchAvatar from '@/utils/avatar';
 import prisma from '@/utils/database';
 import { checkRateLimit, sendRateLimitExceeded } from '@/utils/rateLimit';
 import { getRobloxThumbnail } from '@/utils/roblox';
 import { createSession } from '@/utils/session';
+import { isVerificationExpired } from '@/utils/verification';
 import bcryptjs from 'bcryptjs';
+import cookie from 'cookie';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import * as noblox from 'noblox.js';
-import crypto from 'crypto';
-import cookie from 'cookie';
-import { isVerificationExpired } from '@/utils/verification';
 
 type Data = {
   success: boolean;
@@ -47,10 +48,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     where: { userId: userid, code },
   });
 
-  if (
-    !validationState ||
-    isVerificationExpired(validationState.createdAt)
-  ) {
+  if (!validationState || isVerificationExpired(validationState.createdAt)) {
     return res.status(400).json({
       success: false,
       error: 'Verification session not found or expired. Please start again.',
@@ -67,8 +65,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     });
   }
 
+  const sessionSecret = process.env.SESSION_SECRET;
+  if (!sessionSecret) {
+    return res.status(500).json({ success: false, error: 'Server is not configured correctly' });
+  }
+
   const expectedProof = crypto
-    .createHmac('sha256', process.env.SESSION_SECRET) // uh oh, scary
+    .createHmac('sha256', sessionSecret)
     .update(`${userid}:${code}`)
     .digest('hex');
 

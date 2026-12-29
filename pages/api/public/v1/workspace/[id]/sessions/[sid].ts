@@ -46,9 +46,7 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
     }
 
     if (req.method === 'PUT' || req.method === 'DELETE') {
-      const canManage =
-        membership.isAdmin === true ||
-        session.ownerId === req.auth.userId
+      const canManage = membership.isAdmin === true || session.ownerId === req.auth.userId;
 
       if (!canManage) {
         return res

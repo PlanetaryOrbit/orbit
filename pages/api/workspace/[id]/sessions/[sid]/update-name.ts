@@ -1,5 +1,6 @@
 import prisma from '@/utils/database';
 import { withPermissionCheck } from '@/utils/permissionsManager';
+import { isSessionInWorkspace } from '@/utils/sessionScope';
 import { NextApiRequest, NextApiResponse } from 'next';
 
 type Data = {
@@ -25,6 +26,10 @@ async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
   }
 
   try {
+    if (!(await isSessionInWorkspace(sessionId, req.query.id))) {
+      return res.status(404).json({ success: false, error: 'Session not found' });
+    }
+
     const session = await prisma.session.findFirst({
       where: {
         id: sessionId as string,

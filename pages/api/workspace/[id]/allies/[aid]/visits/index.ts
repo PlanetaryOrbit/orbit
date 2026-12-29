@@ -81,18 +81,18 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse<Da
 
   try {
     const ally = await prisma.ally.findFirst({
-        where: {
-          id: req.query.aid as string,
-          workspaceGroupId: Number(req.query.id),
-        },
-      });
+      where: {
+        id: req.query.aid as string,
+        workspaceGroupId: Number(req.query.id),
+      },
+    });
 
-      if (!ally) {
-        return res.status(404).json({
-          success: false,
-          error: 'Ally not found',
-        });
-      }
+    if (!ally) {
+      return res.status(404).json({
+        success: false,
+        error: 'Ally not found',
+      });
+    }
 
     const visit = await prisma.allyVisit.create({
       data: {

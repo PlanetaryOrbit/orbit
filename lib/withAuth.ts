@@ -1,11 +1,11 @@
 import { validateApiKey } from '@/utils/api-auth';
 import { clearSessionCookie } from '@/utils/authCookies';
 import { getConfig } from '@/utils/configEngine';
+import { validateCsrf } from '@/utils/csrf';
 import prisma from '@/utils/database';
 import { getSessionByToken } from '@/utils/session';
 import { isUserBanned } from '@/utils/workspaceBans';
 import * as cookie from 'cookie';
-import { validateCsrf } from '@/utils/csrf';
 import type {
   NextApiHandler,
   NextApiRequest,
