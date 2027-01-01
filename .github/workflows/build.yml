@@ -69,3 +69,45 @@ jobs:
           echo "- \`ghcr.io/planetaryorbit/orbit:${TAG}-arm64\`" >> $GITHUB_STEP_SUMMARY
           echo "- \`ghcr.io/planetaryorbit/orbit:${TAG}\`" >> $GITHUB_STEP_SUMMARY
           echo "- \`ghcr.io/planetaryorbit/orbit:latest\`" >> $GITHUB_STEP_SUMMARY
+
+      - name: Notify Discord
+        if: success()
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.wh }}
+          INSTANCE_LINK: ${{ secrets.ilink }}
+          TAG: ${{ github.event.inputs.tag }}
+        run: |
+          if [ -z "$DISCORD_WEBHOOK" ] || [ -z "$INSTANCE_LINK" ]; then
+            echo "Discord webhook or instance link secret is missing; skipping notification."
+            exit 0
+          fi
+
+          payload=$(cat <<JSON
+          {
+            "embeds": [
+              {
+                "description": "<:uptime:1454951331272986797> Tag \`${TAG}\` has been pushed to cloud.",
+                "color": 16711833
+              }
+            ],
+            "components": [
+              {
+                "type": 1,
+                "components": [
+                  {
+                    "type": 2,
+                    "style": 5,
+                    "label": "Manage Instances",
+                    "url": "${INSTANCE_LINK}"
+                  }
+                ]
+              }
+            ]
+          }
+          JSON
+          )
+
+          curl -sS -X POST \
+            -H "Content-Type: application/json" \
+            -d "$payload" \
+            "$DISCORD_WEBHOOK"
