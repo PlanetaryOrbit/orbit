@@ -3,6 +3,7 @@ import { fetchworkspace } from '@/utils/configEngine';
 import prisma from '@/utils/database';
 import { logAudit } from '@/utils/logs';
 import { invalidateWorkspacePermissions, withPermissionCheck } from '@/utils/permissionsManager';
+import { findUnknownPermissions } from '@/utils/permissions';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import * as noblox from 'noblox.js';
 
@@ -10,53 +11,6 @@ type Data = {
   success: boolean;
   error?: string;
 };
-
-const KNOWN_PERMISSIONS = new Set([
-  'admin',
-  'view_wall',
-  'post_on_wall',
-  'post_wall_comments',
-  'view_members',
-  'manage_members',
-  'reset_activity',
-  'manage_activity',
-  'view_entire_groups_activity',
-  'edit_member_details',
-  'assign_department_members',
-  'create_entitlements',
-  'create_inactivity_notices',
-  'manage_entitlements',
-  'manage_inactivity_notices',
-  'view_staff_config',
-  'create_staff_config',
-  'edit_staff_config',
-  'manage_sessions',
-  'view_compliance',
-  'represent_alliance',
-  'manage_alliances',
-  'manage_apikeys',
-  'post_on_behalf',
-  'suspend_users',
-  'moderate_user_documents',
-  'moderate_documents',
-  'logbook_admin',
-  'delete_docs',
-  'edit_docs',
-  'create_docs',
-  'manage_policies',
-  'create_policies',
-  'edit_policies',
-  'delete_policies',
-  'acknowledge_policies',
-  'assign_policies',
-  'view_compliance',
-  'view_audit_logs',
-  'view_quotas',
-  'manage_quotas',
-  'review_quota_requests',
-  'leaderboard_view',
-  'leaderboard_manage',
-]);
 
 export default withPermissionCheck(handler, 'admin');
 
@@ -88,7 +42,7 @@ export async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
     ) {
       return res.status(400).json({ success: false, error: 'Invalid permissions' });
     }
-    const invalid = req.body.permissions.filter((p: string) => !KNOWN_PERMISSIONS.has(p));
+    const invalid = findUnknownPermissions(req.body.permissions);
     if (invalid.length > 0) {
       return res
         .status(400)
