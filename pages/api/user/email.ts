@@ -101,7 +101,7 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
       }),
     ]);
 
-    await sendEmailVerificationCode(email, user?.username || 'there', code);
+    await sendEmailVerificationCode(userId, email, user?.username || 'there', code);
 
     return res.json({ success: true, pendingEmail: email });
   }

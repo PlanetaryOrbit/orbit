@@ -24,6 +24,8 @@ export interface EmailShellProps {
   mainText?: string;
   items?: InfoItem[];
   reason?: string;
+  /** Workspace display name used in the default footer reason. */
+  workspaceName?: string;
   /** Shown in the greeting. Defaults to a neutral salutation. */
   username?: string;
 }
@@ -31,9 +33,6 @@ export interface EmailShellProps {
 const COLUMNS = 3;
 
 const MAIN_SITE = 'https://planetaryapp.cloud';
-const COMPANY_NAME = 'Sleepy Lab Innovations Inc.';
-const COMPANY_ADDRESS = '4504 Meg Ave, Elizabethtown, ON K6T 1A4, Canada';
-const CONTACT_EMAIL = 'contact@sleepylab.ca';
 
 // Falls back to "/static" so the react-email preview works without env vars.
 export const baseUrl =
@@ -62,6 +61,13 @@ const footerText = {
 };
 const footerLink = { color: '#8a8a8a', textDecoration: 'underline' };
 
+function defaultReason(workspaceName?: string): string {
+  const name = workspaceName?.trim();
+  return name
+    ? `You're receiving this email because you have an account on ${name} Orbit.`
+    : "You're receiving this email because you have an account on Orbit.";
+}
+
 export default function EmailShell({
   title = 'Hello!!',
   mainText = 'Here you can find a bunch of Information:',
@@ -73,9 +79,11 @@ export default function EmailShell({
     { label: 'Label', value: 'Value' },
     { label: 'Label', value: 'Value' },
   ],
-  reason = "You're receiving this email because you have an account on Orbit.",
+  reason,
+  workspaceName,
   username = 'there',
 }: EmailShellProps) {
+  const footerReason = reason ?? defaultReason(workspaceName);
   const base = baseUrl.replace(/\/$/, '');
 
   // In the preview, base is a relative "/static", so links fall back to the main site
@@ -261,7 +269,7 @@ export default function EmailShell({
 
             {/* Footer */}
             <Section style={{ padding: '0px 16px 24px 16px' }}>
-              <Text style={footerText}>{reason}</Text>
+              <Text style={footerText}>{footerReason}</Text>
 
               <Text style={footerText}>
                 <Link
@@ -293,23 +301,7 @@ export default function EmailShell({
                 </Link>
               </Text>
 
-              <Text style={footerText}>
-                This email was sent from {host}
-                {' · '}
-                Questions?{' '}
-                <Link
-                  href={`mailto:${CONTACT_EMAIL}`}
-                  style={footerLink}
-                >
-                  {CONTACT_EMAIL}
-                </Link>
-              </Text>
-
-              <Text style={{ ...footerText, margin: 0 }}>
-                © {new Date().getFullYear()} {COMPANY_NAME}
-                <br />
-                {COMPANY_ADDRESS}
-              </Text>
+              <Text style={{ ...footerText, margin: 0 }}>This email was sent from {host}</Text>
             </Section>
           </Section>
         </Container>
@@ -321,4 +313,5 @@ export default function EmailShell({
 EmailShell.PreviewProps = {
   title: 'Hello!!',
   mainText: 'Here you can find a bunch of Information:',
+  workspaceName: 'Workspace Name',
 } satisfies EmailShellProps;

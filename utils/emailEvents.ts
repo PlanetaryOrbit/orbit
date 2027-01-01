@@ -27,13 +27,36 @@ async function recipientFor(userId: bigint | number): Promise<Recipient | null> 
   return { email: user.email, username: user.username || 'there' };
 }
 
+function displayWorkspaceName(workspace: {
+  groupId: number;
+  groupName: string | null;
+  customName: string | null;
+}): string {
+  return (
+    workspace.customName?.trim() || workspace.groupName?.trim() || `Workspace ${workspace.groupId}`
+  );
+}
+
 async function workspaceName(groupId: number): Promise<string> {
   const workspace = await prisma.workspace.findUnique({
     where: { groupId },
-    select: { groupName: true, customName: true },
+    select: { groupId: true, groupName: true, customName: true },
   });
 
-  return workspace?.customName || workspace?.groupName || `Workspace ${groupId}`;
+  return workspace ? displayWorkspaceName(workspace) : `Workspace ${groupId}`;
+}
+
+export async function workspaceNamesForUser(userId: bigint | number): Promise<string | undefined> {
+  const memberships = await prisma.workspaceMember.findMany({
+    where: { userId: BigInt(userId) },
+    select: {
+      workspace: { select: { groupId: true, groupName: true, customName: true } },
+    },
+    orderBy: { workspaceGroupId: 'asc' },
+  });
+
+  const names = memberships.map((membership) => displayWorkspaceName(membership.workspace));
+  return names.length ? names.join(', ') : undefined;
 }
 
 async function deliver(
@@ -50,6 +73,7 @@ async function deliver(
 }
 
 export async function sendEmailVerificationCode(
+  userId: bigint | number,
   email: string,
   username: string,
   code: string,
@@ -58,6 +82,7 @@ export async function sendEmailVerificationCode(
     await sendEmail({
       to: email,
       username,
+      workspaceName: await workspaceNamesForUser(userId),
       subject: 'Confirm your email address',
       title: 'Confirm your email',
       mainText: 'Enter this code in your account settings to finish adding your email address:',
@@ -65,7 +90,6 @@ export async function sendEmailVerificationCode(
         { label: 'Verification code', value: code },
         { label: 'Expires', value: '15 minutes' },
       ],
-      reason: "You're receiving this email because this address was added to an Orbit account.",
     });
   } catch (error) {
     console.error('[email] verification code failed:', error);
@@ -117,6 +141,7 @@ export async function sendWelcomeEmail(userId: bigint | number): Promise<void> {
     await sendEmail({
       to: email,
       username,
+      workspaceName: await workspaceNamesForUser(userId),
       subject: 'Welcome to Orbit',
       title: `Welcome aboard, ${username}!`,
       mainText:
@@ -126,7 +151,6 @@ export async function sendWelcomeEmail(userId: bigint | number): Promise<void> {
         { label: 'Email', value: email },
         { label: 'Settings', value: appLink('/settings') },
       ],
-      reason: "You're receiving this email because you confirmed an address on Orbit.",
     });
   });
 }
@@ -136,6 +160,7 @@ export async function sendPasswordResetCode(userId: bigint | number, code: strin
     await sendEmail({
       to: email,
       username,
+      workspaceName: await workspaceNamesForUser(userId),
       subject: 'Your password reset code',
       title: 'Password reset requested',
       mainText:
@@ -144,8 +169,6 @@ export async function sendPasswordResetCode(userId: bigint | number, code: strin
         { label: 'Reset code', value: code },
         { label: 'Expires', value: '15 minutes' },
       ],
-      reason:
-        "You're receiving this email because a password reset was requested for your account.",
     });
   });
 }
@@ -158,6 +181,7 @@ export async function sendPasswordChangedEmail(
     await sendEmail({
       to: email,
       username,
+      workspaceName: await workspaceNamesForUser(userId),
       subject: 'Your password was changed',
       title: 'Password updated',
       mainText: options.viaReset
@@ -167,8 +191,6 @@ export async function sendPasswordChangedEmail(
         { label: 'When', value: formatDate(new Date()) },
         { label: 'Security', value: appLink('/settings?tab=security') },
       ],
-      reason:
-        "You're receiving this email because your Orbit password changed. If this was not you, reset it immediately.",
     });
   });
 }
@@ -181,6 +203,7 @@ export async function sendLoginAlertEmail(
     await sendEmail({
       to: email,
       username,
+      workspaceName: await workspaceNamesForUser(userId),
       subject: 'New sign-in to your Orbit account',
       title: 'New sign-in',
       mainText: 'A new session was started with your password.',
@@ -189,8 +212,6 @@ export async function sendLoginAlertEmail(
         { label: 'IP address', value: details.ip || 'unknown' },
         { label: 'Device', value: details.userAgent?.slice(0, 80) || 'unknown' },
       ],
-      reason:
-        "You're receiving this email because someone signed in to your account. If this was not you, change your password.",
     });
   });
 }
@@ -205,6 +226,7 @@ export async function sendNoticeSubmittedEmail(
     await sendEmail({
       to: email,
       username,
+      workspaceName: name,
       subject: `Leave of absence submitted — ${name}`,
       title: 'Leave of absence submitted',
       mainText: `Your leave of absence in ${name} was submitted and is waiting for review.`,
@@ -214,7 +236,6 @@ export async function sendNoticeSubmittedEmail(
         { label: 'Ends', value: formatDate(notice.endTime) },
         { label: 'Reason', value: notice.reason },
       ],
-      reason: "You're receiving this email because a leave of absence was filed for your account.",
     });
   });
 }
@@ -229,6 +250,7 @@ export async function sendNoticeReviewedEmail(
     await sendEmail({
       to: email,
       username,
+      workspaceName: name,
       subject: `Leave of absence ${notice.approved ? 'approved' : 'rejected'} — ${name}`,
       title: `Leave of absence ${notice.approved ? 'approved' : 'rejected'}`,
       mainText: `Your leave of absence in ${name} has been reviewed.`,
@@ -237,8 +259,6 @@ export async function sendNoticeReviewedEmail(
         { label: 'Decision', value: notice.approved ? 'Approved' : 'Rejected' },
         { label: 'Comment', value: notice.reviewComment || 'None' },
       ],
-      reason:
-        "You're receiving this email because a leave of absence for your account was reviewed.",
     });
   });
 }
@@ -253,6 +273,7 @@ export async function sendNoticeEndedEmail(
     await sendEmail({
       to: email,
       username,
+      workspaceName: name,
       subject: `Leave of absence ended — ${name}`,
       title: 'Leave of absence ended',
       mainText: `Your leave of absence in ${name} has ended.`,
@@ -260,7 +281,6 @@ export async function sendNoticeEndedEmail(
         { label: 'Workspace', value: name },
         { label: 'Ended by', value: details.endedBy === 'user' ? 'You' : 'Workspace staff' },
       ],
-      reason: "You're receiving this email because a leave of absence for your account ended.",
     });
   });
 }
@@ -279,6 +299,7 @@ export async function sendRankChangedEmail(
     await sendEmail({
       to: email,
       username,
+      workspaceName: name,
       subject: `Your rank changed — ${name}`,
       title: 'Your rank changed',
       mainText: `Your role in ${name} was updated.`,
@@ -287,7 +308,6 @@ export async function sendRankChangedEmail(
         { label: 'Previous rank', value: details.previousRoleName || 'Unknown' },
         { label: 'New rank', value: details.newRoleName || 'Unknown' },
       ],
-      reason: "You're receiving this email because your rank in a workspace changed.",
     });
   });
 }

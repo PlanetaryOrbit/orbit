@@ -2,6 +2,7 @@ import { AuthenticatedRequest, withAuth } from '@/lib/withAuth';
 import { validateCsrf } from '@/utils/csrf';
 import prisma from '@/utils/database';
 import { getEmailConfig, isEmailConfigured, sendEmail } from '@/utils/email';
+import { workspaceNamesForUser } from '@/utils/emailEvents';
 import { checkRateLimit, sendRateLimitExceeded } from '@/utils/rateLimit';
 import type { NextApiResponse } from 'next';
 
@@ -63,6 +64,7 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
   try {
     const id = await sendEmail({
       to,
+      workspaceName: await workspaceNamesForUser(req.auth.userId),
       subject: 'Orbit test email',
       title: 'Email is working',
       mainText:
@@ -72,7 +74,6 @@ export async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
         { label: 'Sender', value: config.from ?? 'unknown' },
         { label: 'Sent', value: new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC' },
       ],
-      reason: "You're receiving this email because an administrator sent a test from Orbit.",
     });
 
     return res.json({ success: true, provider: config.provider, id });
