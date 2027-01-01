@@ -28,11 +28,6 @@ COPY --chown=node:node . .
 RUN --mount=type=cache,id=next-cache,target=/usr/src/app/.next/cache,uid=1000,gid=1000 \
     ./node_modules/.bin/prisma generate && ./node_modules/.bin/next build --webpack
 
-USER root
-COPY --chmod=755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
-USER node
-
 EXPOSE 3000
 
-ENTRYPOINT ["docker-entrypoint.sh"]
 CMD ["pnpm", "run", "start"]
