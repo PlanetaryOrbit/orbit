@@ -51,7 +51,7 @@ Before asking, check whether your question has already been answered:
 
 - Check the documentation.
 - Search for existing discussions or solutions online.
-- Ask in our [Discord server](https://discord.gg/M3CX76KQsK).
+- Ask in our [Discord server](https://discord.gg/mWqdZmEkDc).
 
 Orbit does not use GitHub Discussions or GitHub Issues for general support.
 

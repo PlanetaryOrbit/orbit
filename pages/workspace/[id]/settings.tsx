@@ -156,6 +156,7 @@ export const getServerSideProps: GetServerSideProps = withPermissionCheckSsr(
         ...user,
         userid: Number(user.userid),
         username,
+        emailVerified: user.emailVerified ? user.emailVerified.toISOString() : null,
         thumbnail: user.picture || getThumbnail(user.userid),
         displayName: username,
         workspaceMemberships: user.workspaceMemberships?.map((m) => ({
