@@ -14,8 +14,8 @@ import {
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 
-import Modal from '../Modal';
 import MenuRow, { MenuDivider } from '../menu/MenuRow';
+import Modal from '../Modal';
 import { useHelp } from './HelpProvider';
 
 const ICON_CLASS = 'h-4 w-4';
@@ -79,8 +79,9 @@ export default function HelpFloatingButton() {
                     </p>
                   </div>
 
-                  {version.outdated && version.latest && (
-                    isCloud ? (
+                  {version.outdated &&
+                    version.latest &&
+                    (isCloud ? (
                       <MenuRow
                         icon={
                           <IconDownload
@@ -104,8 +105,7 @@ export default function HelpFloatingButton() {
                         detail={`v${version.latest}`}
                         href={RELEASES_URL}
                       />
-                    )
-                  )}
+                    ))}
 
                   <MenuDivider />
 
@@ -204,10 +204,11 @@ export default function HelpFloatingButton() {
         }
       >
         <p className='text-sm leading-relaxed text-zinc-600 dark:text-zinc-300'>
-            You&apos;re using the Planetary Cloud instance of Orbit. It will soon be updated to the
-            latest version by the Planetary Team. <span className='font-bold'>No action is needed on your end.</span> Want to follow
-            along or ask questions? Join our Discord or check out the releases on GitHub.
-          </p>
+          You&apos;re using the Planetary Cloud instance of Orbit. It will soon be updated to the
+          latest version by the Planetary Team.{' '}
+          <span className='font-bold'>No action is needed on your end.</span> Want to follow along
+          or ask questions? Join our Discord or check out the releases on GitHub.
+        </p>
       </Modal>
     </>
   );

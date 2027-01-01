@@ -2,8 +2,8 @@ import cache from '@/utils/cache';
 import { fetchworkspace } from '@/utils/configEngine';
 import prisma from '@/utils/database';
 import { logAudit } from '@/utils/logs';
-import { invalidateWorkspacePermissions, withPermissionCheck } from '@/utils/permissionsManager';
 import { findUnknownPermissions } from '@/utils/permissions';
+import { invalidateWorkspacePermissions, withPermissionCheck } from '@/utils/permissionsManager';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import * as noblox from 'noblox.js';
 

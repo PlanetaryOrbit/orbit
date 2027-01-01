@@ -1,7 +1,7 @@
 import { withKey } from '@/lib/withAuth';
 import prisma from '@/utils/database';
-import { invalidateWorkspacePermissions } from '@/utils/permissionsManager';
 import { ALL_PERMISSIONS as VALID_PERMISSIONS } from '@/utils/permissions';
+import { invalidateWorkspacePermissions } from '@/utils/permissionsManager';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
 type ValidPermission = (typeof VALID_PERMISSIONS)[number];
